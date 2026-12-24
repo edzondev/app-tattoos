@@ -15,6 +15,8 @@ export default defineConfig({
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),
           ADMIN_EMAILS: "papa@example.com, otro@example.com",
           BETTER_AUTH_SECRET: "clave-solo-para-pruebas-de-32-caracteres",
+          LINK_SECRET: "otra-clave-solo-para-pruebas",
+          TURNSTILE_SECRET_KEY: "test",
           GOOGLE_CLIENT_ID: "test",
           GOOGLE_CLIENT_SECRET: "test",
         },

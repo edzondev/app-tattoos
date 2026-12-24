@@ -1,9 +1,13 @@
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 
+// Comprueba que quien envía una solicitud es una persona
+const TURNSTILE = "https://challenges.cloudflare.com";
+
 const csp = (nonce: string) =>
   [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
+    `script-src 'self' 'nonce-${nonce}' ${TURNSTILE}`,
+    `frame-src ${TURNSTILE}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "object-src 'none'",

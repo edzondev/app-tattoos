@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import oni from "@/assets/oni.webp";
 import { Alert } from "@/components/ui/alert";
-import { BrushButton } from "@/components/ui/brush-button";
+import { BrushButton } from "@/components/ui/brush";
 import { Logo } from "@/components/ui/logo";
 import { authClient } from "@/features/auth/auth-client";
 import { getAdminName } from "@/features/auth/auth.functions";

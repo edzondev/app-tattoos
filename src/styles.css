@@ -41,3 +41,21 @@
 @utility paper {
   background: var(--color-bone) url("./assets/papel.webp") 0 0 / 360px;
 }
+
+/* Deslizador de tamaño: pista negra y punto naranja de 40px, cómodo para el pulgar */
+@utility size-slider {
+  @apply h-11 w-full cursor-pointer appearance-none bg-transparent;
+
+  &::-webkit-slider-runnable-track {
+    @apply bg-ink h-2 rounded-full;
+  }
+  &::-webkit-slider-thumb {
+    @apply border-ink bg-orange -mt-4 size-10 appearance-none rounded-full border-5;
+  }
+  &::-moz-range-track {
+    @apply bg-ink h-2 rounded-full;
+  }
+  &::-moz-range-thumb {
+    @apply border-ink bg-orange size-[30px] rounded-full border-5;
+  }
+}

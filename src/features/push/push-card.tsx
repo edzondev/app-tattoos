@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
-import { BrushButton } from "@/components/ui/brush-button";
+import { BrushButton } from "@/components/ui/brush";
 import { Button } from "@/components/ui/button";
 
 import { savePushSubscription, sendTestPush } from "./push.functions";

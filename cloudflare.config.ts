@@ -20,6 +20,9 @@ export default defineConfig({
       BETTER_AUTH_SECRET: bindings.secret(),
       GOOGLE_CLIENT_ID: bindings.secret(),
       GOOGLE_CLIENT_SECRET: bindings.secret(),
+      // Firma los enlaces privados. Cambiarlo invalida los que ya se enviaron
+      LINK_SECRET: bindings.secret(),
+      TURNSTILE_SECRET_KEY: bindings.secret(),
       VAPID_PUBLIC_KEY: bindings.secret(),
       VAPID_PRIVATE_KEY: bindings.secret(),
     },
