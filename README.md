@@ -1,60 +1,35 @@
 # Inkyra
 
-**Tattoo Design & Booking, Powered by AI**
+Web de citas para un tatuador de San Juan de Lurigancho, Lima. Un solo Worker de Cloudflare con TanStack Start, D1, R2, Images y Workers AI.
 
-Inkyra es una plataforma de diseño y reserva de tatuajes potenciada por inteligencia artificial. Los clientes generan diseños únicos con IA, solicitan cotización y agendan su cita — todo en un solo lugar.
-
-## Stack
-
-- **Framework**: Next.js 16 (App Router) + TypeScript
-- **Estilos**: Tailwind CSS v4
-- **Base de datos**: PostgreSQL (Neon) via Prisma ORM
-- **Auth**: Better Auth (Magic Link)
-- **IA**: Google Gemini (AI SDK)
-- **Storage**: Cloudflare R2
-- **Testing**: Vitest + Playwright
-
-## Desarrollo local
+## Empezar
 
 ```bash
 pnpm install
-cp .env.example .env   # completar variables
+cp .env.example .env.local   # completa los valores
+pnpm db:migrate:local
 pnpm dev
 ```
 
-Abre [http://localhost:3000](http://localhost:3000) para ver la app.
+## Comandos
 
-## Scripts
+| Comando                  | Qué hace                                    |
+| ------------------------ | ------------------------------------------- |
+| `pnpm check`             | Lint, formato, tipos y pruebas              |
+| `pnpm build`             | Compila el Worker                           |
+| `pnpm deploy`            | Compila y despliega                         |
+| `pnpm db:generate`       | Crea una migración desde `src/db/schema.ts` |
+| `pnpm db:migrate:local`  | Aplica las migraciones en tu máquina        |
+| `pnpm db:migrate:remote` | Aplica las migraciones en la base **real**  |
+| `pnpm vapid:generate`    | Crea las claves de los avisos               |
 
-| Comando | Descripción |
-|---|---|
-| `pnpm dev` | Servidor de desarrollo |
-| `pnpm build` | Build de producción |
-| `pnpm test` | Tests unitarios (Vitest) |
-| `pnpm lint` | Linter (Biome) |
-| `pnpm format` | Formatear código (Biome) |
+El proyecto usa `cf` y `cloudflare.config.ts`. No usa Wrangler.
 
-## Estructura
+## Reglas
 
-```
-app/
-├── (admin)/        # Dashboard admin (protegido por Magic Link)
-├── (marketing)/    # Landing, generador IA, seguimiento
-└── api/            # API routes
+- Toda función del panel nace de `adminFn`, que exige sesión y correo autorizado. Agrégala también a `src/features/auth/admin-access.test.ts`.
+- D1 no admite `db.transaction()`. Usa `db.batch()`.
 
-lib/
-├── config/
-│   └── brand.ts    # Constantes de marca centralizadas
-├── ai/             # Generación de imágenes con IA
-└── r2/             # Cloudflare R2 storage
+## Créditos
 
-modules/
-├── admin/          # Componentes y lógica del panel admin
-├── core/           # Generador IA, componentes UI compartidos
-├── landing/        # Hero, Footer, HowItWorks
-└── schemas/        # Validación Zod
-```
-
-## Variables de entorno
-
-Ver `.env.example` para la lista completa de variables requeridas.
+Ilustraciones de [game-icons.net](https://game-icons.net), CC BY 3.0.

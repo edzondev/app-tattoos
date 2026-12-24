@@ -1,0 +1,43 @@
+@import "tailwindcss";
+@import "@fontsource/anton/latin-400.css";
+@import "@fontsource-variable/hanken-grotesk/wght.css";
+
+@theme {
+  --color-*: initial;
+  --color-ink: #111111;
+  --color-coal: #1f1e1c;
+  --color-edge: #3a3834;
+  --color-bone: #f6f1e4;
+  --color-sand: #e6dfce;
+  --color-orange: #ff6a00;
+  --color-blue: #c7dedc;
+  --color-mute: #5c564b;
+  --color-ash: #b9b2a3;
+  --color-error: #a3200d;
+  --color-error-soft: #fbddd3;
+
+  --font-display: Anton, Impact, "Arial Narrow", sans-serif;
+  --font-sans: "Hanken Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+
+  --radius-card: 24px;
+  --radius-field: 16px;
+}
+
+@layer base {
+  body {
+    @apply bg-ink text-bone font-sans text-[17px] leading-normal antialiased;
+  }
+
+  h1,
+  h2 {
+    @apply font-display leading-[1.1] uppercase;
+  }
+
+  :focus-visible {
+    @apply outline-orange outline-3 outline-offset-3;
+  }
+}
+
+@utility paper {
+  background: var(--color-bone) url("./assets/papel.webp") 0 0 / 360px;
+}

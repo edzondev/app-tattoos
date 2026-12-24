@@ -1,0 +1,31 @@
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  resolve: { tsconfigPaths: true },
+  plugins: [
+    tanstackStart(),
+    cloudflareTest(async () => ({
+      config: true,
+      // Las pruebas no gastan IA ni tocan la cuenta real
+      remoteBindings: false,
+      miniflare: {
+        bindings: {
+          TEST_MIGRATIONS: await readD1Migrations("./migrations"),
+          ADMIN_EMAILS: "papa@example.com, otro@example.com",
+          BETTER_AUTH_SECRET: "clave-solo-para-pruebas-de-32-caracteres",
+          GOOGLE_CLIENT_ID: "test",
+          GOOGLE_CLIENT_SECRET: "test",
+        },
+      },
+    })),
+  ],
+  test: {
+    // Start registra sus funciones al compilar; con módulos en caché no las reconoce
+    fsModuleCache: false,
+    setupFiles: ["./test/setup.ts"],
+    // Start lo define en `cf dev` y `cf build`, pero no en Vitest
+    env: { TSS_SERVER_FN_BASE: "/_serverFn/" },
+  },
+});

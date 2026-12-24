@@ -1,0 +1,34 @@
+import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
+
+const csp = (nonce: string) =>
+  [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+
+const securityHeaders = createMiddleware().server(async ({ next }) => {
+  const nonce = crypto.randomUUID();
+  const result = await next({ context: { nonce } });
+  const { headers } = result.response;
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  // Vite inyecta scripts propios en desarrollo
+  if (import.meta.env.PROD) {
+    headers.set("Content-Security-Policy", csp(nonce));
+  }
+  return result;
+});
+
+export const startInstance = createStart(() => ({
+  requestMiddleware: [
+    securityHeaders,
+    createCsrfMiddleware({ filter: ({ handlerType }) => handlerType === "serverFn" }),
+  ],
+}));
