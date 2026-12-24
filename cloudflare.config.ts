@@ -7,6 +7,7 @@ export default defineConfig({
     name: "inkyra",
     entrypoint,
     compatibilityDate: "2026-12-24",
+    domains: ["inkyra.app", "www.inkyra.app"],
     observability: { enabled: true, traces: { enabled: true } },
     env: {
       DB: bindings.d1({ id: "8f5330cd-30c7-4860-943b-952c38c07ef3", name: "inkyra" }),

@@ -17,7 +17,7 @@ export const auth = betterAuth({
   appName: "Inkyra",
   secret: env.BETTER_AUTH_SECRET,
   baseURL: {
-    allowedHosts: ["localhost:*", "inkyra.coolsubdomain.workers.dev", "inkyra.app"],
+    allowedHosts: ["localhost:*", "inkyra.app"],
     protocol: import.meta.env.DEV ? "http" : "https",
   },
   database: drizzleAdapter(db, { provider: "sqlite", schema }),
