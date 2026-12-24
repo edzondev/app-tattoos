@@ -1,7 +1,7 @@
-import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
+import { AdminNav } from "@/components/admin-nav";
 import { Logo } from "@/components/ui/logo";
-import { authClient } from "@/features/auth/auth-client";
 import { getAdminName } from "@/features/auth/auth.functions";
 
 export const Route = createFileRoute("/admin")({
@@ -20,26 +20,13 @@ export const Route = createFileRoute("/admin")({
 });
 
 function AdminLayout() {
-  const router = useRouter();
-
-  async function leave() {
-    await authClient.signOut();
-    await router.invalidate();
-  }
-
   return (
-    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 p-4 pb-10 md:p-8">
-      <header className="flex items-center justify-between">
-        <Logo className="text-[28px]" />
-        <button
-          type="button"
-          onClick={leave}
-          className="min-h-11 cursor-pointer px-2 font-bold underline underline-offset-4"
-        >
-          Salir
-        </button>
-      </header>
-      <main className="flex flex-col gap-4">
+    <div className="mx-auto flex min-h-dvh max-w-[1440px] flex-col lg:flex-row lg:gap-6 lg:p-6">
+      <aside className="max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:order-last lg:sticky lg:top-6 lg:w-[210px] lg:shrink-0 lg:self-start">
+        <Logo className="mb-7 px-3 text-[32px] max-lg:hidden" />
+        <AdminNav />
+      </aside>
+      <main className="flex min-w-0 flex-1 flex-col gap-2.5 px-2.5 pt-4 pb-5 lg:gap-4 lg:p-0">
         <Outlet />
       </main>
     </div>

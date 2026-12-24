@@ -5,7 +5,7 @@ import shadeRose from "@/assets/rosa-sombra.webp";
 import { Choice } from "./choice";
 import { DETAIL_LABELS, formatRange, formatSize } from "./labels";
 import { DETAILS, estimatePrice, MAX_CM, MIN_CM, OVER_MAX_CM } from "./price";
-import type { Detail, Quote } from "./price";
+import type { Detail, Pricing, Quote } from "./price";
 
 type FieldProps = { quote: Quote; onChange: (quote: Quote) => void };
 
@@ -117,7 +117,7 @@ export function ColorField({ quote, onChange }: FieldProps) {
   );
 }
 
-export function describePrice(quote: Quote, coverUp = false) {
+export function describePrice(quote: Quote, pricing: Pricing, coverUp = false) {
   if (coverUp) {
     return { price: formatRange(null), note: "Un cover-up se cotiza viendo tu tatuaje actual." };
   }
@@ -125,7 +125,7 @@ export function describePrice(quote: Quote, coverUp = false) {
     return { price: formatRange(null), note: "Un tatuaje tan grande se cotiza viendo tu idea." };
   }
   return {
-    price: formatRange(estimatePrice(quote)),
+    price: formatRange(estimatePrice(quote, pricing)),
     note: "El tatuador te confirma el precio final por WhatsApp.",
   };
 }

@@ -3,6 +3,7 @@ import sprite from "@/assets/icons.svg";
 export type IconName =
   | "arm"
   | "back"
+  | "beer"
   | "broken-link"
   | "brush"
   | "calendar"
@@ -11,8 +12,16 @@ export type IconName =
   | "coins"
   | "forearm"
   | "hand"
+  | "heart"
+  | "hourglass"
+  | "id"
   | "leg"
+  | "lotus"
+  | "meal"
   | "phone"
+  | "search"
+  | "shirt"
+  | "sleep"
   | "warning";
 
 export function Icon({ name, className = "" }: { name: IconName; className?: string }) {

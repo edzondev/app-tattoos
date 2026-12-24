@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { estimatePrice } from "./price";
+import { DEFAULT_PRICING, estimatePrice, suggestDeposit } from "./price";
 
 describe("estimatePrice", () => {
   it.each([
@@ -14,10 +14,21 @@ describe("estimatePrice", () => {
     [12, "line", true, 220, 290],
     [25, "fill", true, 660, 960],
   ] as const)("%i cm, %s, color %s: S/ %i a %i", (cm, detail, color, min, max) => {
-    expect(estimatePrice({ cm, detail, color })).toEqual({ min, max });
+    expect(estimatePrice({ cm, detail, color }, DEFAULT_PRICING)).toEqual({ min, max });
   });
 
   it("no da rango por encima de 25 cm", () => {
-    expect(estimatePrice({ cm: 26, detail: "line", color: false })).toBeNull();
+    expect(estimatePrice({ cm: 26, detail: "line", color: false }, DEFAULT_PRICING)).toBeNull();
+  });
+});
+
+describe("suggestDeposit", () => {
+  it.each([
+    [220, 66],
+    // Nunca menos del mínimo, ni más que el precio
+    [100, 50],
+    [40, 40],
+  ])("de S/ %i sugiere S/ %i", (price, deposit) => {
+    expect(suggestDeposit(price, { depositPercent: 30, depositMin: 50 })).toBe(deposit);
   });
 });

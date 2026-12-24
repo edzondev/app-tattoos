@@ -6,29 +6,19 @@ import { z } from "zod";
 import { Alert } from "@/components/ui/alert";
 import { BrushButton } from "@/components/ui/brush";
 import { Card } from "@/components/ui/card";
+import { FieldError, fieldProps, INPUT } from "@/components/ui/field";
+import type { Errors } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
-import type { IconName } from "@/components/ui/icon";
+import { shrinkPhoto } from "@/features/photos/shrink-photo";
 
 import { Choice } from "./choice";
-import { ZONE_LABELS } from "./labels";
-import { shrinkPhoto } from "./photo";
+import { ZONE_ICONS, ZONE_LABELS } from "./labels";
 import { ZONES } from "./price";
-import type { Quote, Zone } from "./price";
+import type { Pricing, Quote, Zone } from "./price";
 import { ColorField, describePrice, DetailField, SizeField } from "./quote-fields";
 import { submitRequest } from "./request.functions";
 import { requestSchema } from "./request.schema";
 import { resetTurnstile, Turnstile } from "./turnstile";
-
-type Errors = Partial<Record<string, Array<string>>>;
-
-const ZONE_ICONS: Record<Zone, IconName> = {
-  forearm: "forearm",
-  arm: "arm",
-  hand: "hand",
-  leg: "leg",
-  back: "back",
-  chest: "chest",
-};
 
 const FAILURES = {
   unverified: {
@@ -40,28 +30,6 @@ const FAILURES = {
     text: "Revisa tu internet y envía otra vez. Todo lo que escribiste sigue aquí.",
   },
 };
-
-const INPUT =
-  "min-h-14 w-full rounded-field border-2 border-ink bg-[#fffdf7] px-[18px] py-3.5 text-lg leading-snug placeholder:text-mute aria-invalid:border-error aria-invalid:bg-error-soft";
-
-const fieldProps = (name: string, errors: Errors) => ({
-  id: name,
-  name,
-  "aria-invalid": Boolean(errors[name]),
-  "aria-describedby": errors[name] && `${name}-error`,
-});
-
-function FieldError({ name, errors }: { name: string; errors: Errors }) {
-  const message = errors[name]?.[0];
-  return (
-    message && (
-      <p id={`${name}-error`} className="text-error mt-1 flex items-center gap-2 font-bold">
-        <Icon name="warning" className="size-[22px]" />
-        {message}
-      </p>
-    )
-  );
-}
 
 function PhotoField({
   coverUp,
@@ -98,7 +66,14 @@ function PhotoField({
   );
 }
 
-export function RequestForm({ initialQuote }: { initialQuote: Quote }) {
+type RequestFormProps = {
+  initialQuote: Quote;
+  pricing: Pricing;
+  // El trabajo de la portada que tocó: "Quiero algo así"
+  work: { id: number; zone: Zone } | null;
+};
+
+export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
   const navigate = useNavigate();
   const [quote, setQuote] = useState(initialQuote);
   const [coverUp, setCoverUp] = useState(false);
@@ -106,7 +81,7 @@ export function RequestForm({ initialQuote }: { initialQuote: Quote }) {
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<"idle" | "sending" | keyof typeof FAILURES>("idle");
 
-  const { price, note } = describePrice(quote, coverUp);
+  const { price, note } = describePrice(quote, pricing, coverUp);
   const sending = status === "sending";
 
   function readForm(form: HTMLFormElement) {
@@ -182,6 +157,17 @@ export function RequestForm({ initialQuote }: { initialQuote: Quote }) {
     >
       <div className="flex min-w-0 flex-col gap-2.5 md:gap-4 lg:flex-1">
         <Card>
+          {work && (
+            <div className="flex items-center gap-4">
+              <input type="hidden" name="workId" value={work.id} />
+              <img
+                src={`/trabajos/${work.id}`}
+                alt="El trabajo que elegiste"
+                className="size-24 rounded-[18px] object-cover"
+              />
+              <p className="font-bold">Quieres algo como este trabajo. Cuéntanos qué cambiarías.</p>
+            </div>
+          )}
           <div className="flex flex-col gap-2">
             <label htmlFor="idea" className="font-bold">
               ¿Qué te quieres tatuar?
@@ -224,6 +210,7 @@ export function RequestForm({ initialQuote }: { initialQuote: Quote }) {
                   key={zone}
                   name="zone"
                   value={zone}
+                  defaultChecked={zone === work?.zone}
                   aria-describedby={errors.zone && "zone-error"}
                   className="[--cut:#fffdf7] has-checked:[--cut:#111111]"
                 >

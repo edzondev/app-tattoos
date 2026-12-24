@@ -4,6 +4,7 @@ const TONES = {
   bone: "paper text-ink",
   blue: "bg-blue text-ink",
   orange: "bg-orange text-ink",
+  sand: "bg-sand text-ink",
   ink: "border-2 border-edge bg-ink text-bone",
 };
 

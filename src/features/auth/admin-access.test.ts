@@ -3,11 +3,22 @@ import { describe, expect, it } from "vitest";
 
 import { db } from "@/db";
 import { pushSubscription } from "@/db/schema";
+import { deleteNote, getWeek, saveNote, setDayOpen } from "@/features/agenda/agenda.functions";
+import {
+  getCase,
+  getHistory,
+  getInbox,
+  moveCase,
+  quoteCase,
+  updateCase,
+} from "@/features/cases/case.functions";
 import {
   getVapidPublicKey,
   savePushSubscription,
   sendTestPush,
 } from "@/features/push/push.functions";
+import { getSettings, saveSettings } from "@/features/settings/settings.functions";
+import { addWork, removeWork } from "@/features/works/work.functions";
 
 import { signIn } from "../../../test/session";
 
@@ -35,6 +46,20 @@ const ADMIN_FUNCTIONS = [
   ["getVapidPublicKey", getVapidPublicKey, "GET"],
   ["savePushSubscription", savePushSubscription, "POST"],
   ["sendTestPush", sendTestPush, "POST"],
+  ["getInbox", getInbox, "GET"],
+  ["getHistory", getHistory, "GET"],
+  ["getCase", getCase, "GET"],
+  ["quoteCase", quoteCase, "POST"],
+  ["updateCase", updateCase, "POST"],
+  ["moveCase", moveCase, "POST"],
+  ["getWeek", getWeek, "GET"],
+  ["saveNote", saveNote, "POST"],
+  ["deleteNote", deleteNote, "POST"],
+  ["setDayOpen", setDayOpen, "POST"],
+  ["getSettings", getSettings, "GET"],
+  ["saveSettings", saveSettings, "POST"],
+  ["addWork", addWork, "POST"],
+  ["removeWork", removeWork, "POST"],
 ] as const;
 
 describe("funciones del panel", () => {
@@ -61,10 +86,17 @@ describe("funciones del panel", () => {
 });
 
 describe("página del panel", () => {
-  it("manda al login sin sesión", async () => {
-    const response = await request("/admin");
-    expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("/login");
+  it.each(["", "/agenda", "/trabajos", "/ajustes", "/historial", "/solicitudes/1"])(
+    "/admin%s manda al login sin sesión",
+    async (path) => {
+      const response = await request(`/admin${path}`);
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe("/login");
+    },
+  );
+
+  it("no entrega la foto de un cliente sin sesión", async () => {
+    expect((await request("/admin/fotos/1")).status).toBe(401);
   });
 
   it("abre con sesión y trae las cabeceras de seguridad", async () => {

@@ -45,7 +45,13 @@ const HELP: Partial<Record<Status, string>> = {
     "Bloqueaste los avisos. Toca el candado junto a la dirección, entra a Permisos y activa Notificaciones.",
 };
 
-export function PushCard({ vapidPublicKey }: { vapidPublicKey: string }) {
+export function PushCard({
+  vapidPublicKey,
+  onlyIfOff = false,
+}: {
+  vapidPublicKey: string;
+  onlyIfOff?: boolean;
+}) {
   const [status, setStatus] = useState<Status>("checking");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -73,6 +79,11 @@ export function PushCard({ vapidPublicKey }: { vapidPublicKey: string }) {
       setStatus(await subscribe(vapidPublicKey));
       setDelivered(await sendTestPush());
     });
+
+  // En «Hoy» solo estorba si los avisos ya funcionan
+  if (onlyIfOff && (status === "checking" || status === "on")) {
+    return null;
+  }
 
   return (
     <section className="paper rounded-card text-ink flex flex-col gap-4 p-6">

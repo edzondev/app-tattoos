@@ -1,6 +1,9 @@
+import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { DETAILS, ZONES } from "../features/requests/price";
+import { STATUSES } from "../features/requests/status";
+import type { Settings } from "../features/settings/settings.schema";
 
 const createdAt = integer({ mode: "timestamp" })
   .notNull()
@@ -84,6 +87,19 @@ export const pushSubscription = sqliteTable("push_subscription", {
   createdAt,
 });
 
+// Trabajos terminados que se ven en la portada
+
+export const work = sqliteTable("work", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  photoKey: text().notNull(),
+  zone: text({ enum: ZONES }).notNull(),
+  cm: integer().notNull(),
+  detail: text({ enum: DETAILS }).notNull(),
+  // Lo que se cobró, en soles
+  price: integer().notNull(),
+  createdAt,
+});
+
 // Solicitudes de clientes. De su id sale el código que ve el cliente (`formatCode`)
 
 export const request = sqliteTable("request", {
@@ -103,5 +119,37 @@ export const request = sqliteTable("request", {
   priceMax: integer(),
   // La foto de referencia o, en un cover-up, la del tatuaje actual. Vive en el bucket privado
   photoKey: text(),
+  // El trabajo de la portada en el que se inspira
+  workId: integer().references(() => work.id, { onDelete: "set null" }),
+  status: text({ enum: STATUSES }).notNull().default("new"),
+  statusAt: integer({ mode: "timestamp" })
+    .notNull()
+    .default(sql`0`)
+    .$defaultFn(() => new Date()),
+  // La cotización del tatuador
+  price: integer(),
+  deposit: integer(),
+  offeredDates: text({ mode: "json" }).$type<Array<number>>(),
+  expiresAt: integer({ mode: "timestamp" }),
+  // El cliente dijo que yapeó y no llegó
+  depositMissing: integer({ mode: "boolean" }).notNull().default(false),
   createdAt,
+});
+
+// Horas ocupadas. La hora es la clave: dos personas no pueden tener la misma.
+// Con `requestId` es una cita de la web, con `label` una cita anotada a mano y sin nada, una hora bloqueada
+
+export const booking = sqliteTable("booking", {
+  startsAt: integer({ mode: "timestamp" }).primaryKey(),
+  requestId: integer()
+    .unique()
+    .references(() => request.id, { onDelete: "cascade" }),
+  label: text(),
+});
+
+// Ajustes del tatuador: una sola fila, validada con Zod al leer y al guardar
+
+export const settings = sqliteTable("settings", {
+  id: integer().primaryKey(),
+  data: text({ mode: "json" }).$type<Settings>().notNull(),
 });

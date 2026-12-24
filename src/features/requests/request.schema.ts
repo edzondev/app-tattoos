@@ -1,16 +1,16 @@
 import { z } from "zod";
 
-import { DEFAULT_QUOTE, DETAILS, MIN_CM, OVER_MAX_CM, ZONES } from "./price";
+import { photoSchema } from "@/features/photos/photo.schema";
 
-// El celular la reduce antes de enviarla y el servidor lo vuelve a exigir
-export const MAX_PHOTO_SIDE = 1600;
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+import { DEFAULT_QUOTE, DETAILS, MIN_CM, OVER_MAX_CM, ZONES } from "./price";
 
 // Lo que la portada pasa al formulario por la dirección
 export const quoteSearchSchema = z.object({
   cm: z.number().int().min(MIN_CM).max(OVER_MAX_CM).optional().catch(undefined),
   detail: z.enum(DETAILS).optional().catch(undefined),
   color: z.boolean().optional().catch(undefined),
+  // El trabajo de la portada que le gustó
+  trabajo: z.number().int().positive().optional().catch(undefined),
 });
 
 // Mismo esquema en el celular, para avisar al instante, y en el servidor, que es el que manda
@@ -32,10 +32,8 @@ export const requestSchema = z
       .transform((value) => value.replaceAll(/\D/g, "").replace(/^51(?=\d{9}$)/, ""))
       .pipe(z.string().regex(/^9\d{8}$/, "Son 9 números y empieza con 9.")),
     consent: z.literal("true", "Falta tu permiso para guardar tus datos."),
-    photo: z
-      .instanceof(File)
-      .refine((file) => file.size <= MAX_PHOTO_BYTES)
-      .optional(),
+    photo: photoSchema.optional(),
+    workId: z.coerce.number().int().positive().optional(),
     "cf-turnstile-response": z.string().default(""),
   })
   .refine(({ coverUp, photo }) => !coverUp || photo, {

@@ -15,7 +15,14 @@ import { Route as CotizarRouteImport } from './routes/cotizar'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacidadRouteImport } from './routes/privacidad'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminAgendaRouteImport } from './routes/admin/agenda'
+import { Route as AdminAjustesRouteImport } from './routes/admin/ajustes'
+import { Route as AdminHistorialRouteImport } from './routes/admin/historial'
+import { Route as AdminTrabajosRouteImport } from './routes/admin/trabajos'
 import { Route as STokenRouteImport } from './routes/s.$token'
+import { Route as TrabajosIdRouteImport } from './routes/trabajos.$id'
+import { Route as AdminFotosIdRouteImport } from './routes/admin/fotos.$id'
+import { Route as AdminSolicitudesIdRouteImport } from './routes/admin/solicitudes.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -48,10 +55,45 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminAgendaRoute = AdminAgendaRouteImport.update({
+  id: '/agenda',
+  path: '/agenda',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAjustesRoute = AdminAjustesRouteImport.update({
+  id: '/ajustes',
+  path: '/ajustes',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminHistorialRoute = AdminHistorialRouteImport.update({
+  id: '/historial',
+  path: '/historial',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminTrabajosRoute = AdminTrabajosRouteImport.update({
+  id: '/trabajos',
+  path: '/trabajos',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const STokenRoute = STokenRouteImport.update({
   id: '/s/$token',
   path: '/s/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const TrabajosIdRoute = TrabajosIdRouteImport.update({
+  id: '/trabajos/$id',
+  path: '/trabajos/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminFotosIdRoute = AdminFotosIdRouteImport.update({
+  id: '/fotos/$id',
+  path: '/fotos/$id',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminSolicitudesIdRoute = AdminSolicitudesIdRouteImport.update({
+  id: '/solicitudes/$id',
+  path: '/solicitudes/$id',
+  getParentRoute: () => AdminRouteRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -65,8 +107,15 @@ export interface FileRoutesByFullPath {
   '/cotizar': typeof CotizarRoute
   '/login': typeof LoginRoute
   '/privacidad': typeof PrivacidadRoute
+  '/admin/agenda': typeof AdminAgendaRoute
+  '/admin/ajustes': typeof AdminAjustesRoute
+  '/admin/historial': typeof AdminHistorialRoute
+  '/admin/trabajos': typeof AdminTrabajosRoute
   '/s/$token': typeof STokenRoute
+  '/trabajos/$id': typeof TrabajosIdRoute
   '/admin/': typeof AdminIndexRoute
+  '/admin/fotos/$id': typeof AdminFotosIdRoute
+  '/admin/solicitudes/$id': typeof AdminSolicitudesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
@@ -74,8 +123,15 @@ export interface FileRoutesByTo {
   '/cotizar': typeof CotizarRoute
   '/login': typeof LoginRoute
   '/privacidad': typeof PrivacidadRoute
+  '/admin/agenda': typeof AdminAgendaRoute
+  '/admin/ajustes': typeof AdminAjustesRoute
+  '/admin/historial': typeof AdminHistorialRoute
+  '/admin/trabajos': typeof AdminTrabajosRoute
   '/s/$token': typeof STokenRoute
+  '/trabajos/$id': typeof TrabajosIdRoute
   '/admin': typeof AdminIndexRoute
+  '/admin/fotos/$id': typeof AdminFotosIdRoute
+  '/admin/solicitudes/$id': typeof AdminSolicitudesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
@@ -85,8 +141,15 @@ export interface FileRoutesById {
   '/cotizar': typeof CotizarRoute
   '/login': typeof LoginRoute
   '/privacidad': typeof PrivacidadRoute
+  '/admin/agenda': typeof AdminAgendaRoute
+  '/admin/ajustes': typeof AdminAjustesRoute
+  '/admin/historial': typeof AdminHistorialRoute
+  '/admin/trabajos': typeof AdminTrabajosRoute
   '/s/$token': typeof STokenRoute
+  '/trabajos/$id': typeof TrabajosIdRoute
   '/admin/': typeof AdminIndexRoute
+  '/admin/fotos/$id': typeof AdminFotosIdRoute
+  '/admin/solicitudes/$id': typeof AdminSolicitudesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
@@ -97,8 +160,15 @@ export interface FileRouteTypes {
     | '/cotizar'
     | '/login'
     | '/privacidad'
+    | '/admin/agenda'
+    | '/admin/ajustes'
+    | '/admin/historial'
+    | '/admin/trabajos'
     | '/s/$token'
+    | '/trabajos/$id'
     | '/admin/'
+    | '/admin/fotos/$id'
+    | '/admin/solicitudes/$id'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -106,8 +176,15 @@ export interface FileRouteTypes {
     | '/cotizar'
     | '/login'
     | '/privacidad'
+    | '/admin/agenda'
+    | '/admin/ajustes'
+    | '/admin/historial'
+    | '/admin/trabajos'
     | '/s/$token'
+    | '/trabajos/$id'
     | '/admin'
+    | '/admin/fotos/$id'
+    | '/admin/solicitudes/$id'
     | '/api/auth/$'
   id:
     | '__root__'
@@ -116,8 +193,15 @@ export interface FileRouteTypes {
     | '/cotizar'
     | '/login'
     | '/privacidad'
+    | '/admin/agenda'
+    | '/admin/ajustes'
+    | '/admin/historial'
+    | '/admin/trabajos'
     | '/s/$token'
+    | '/trabajos/$id'
     | '/admin/'
+    | '/admin/fotos/$id'
+    | '/admin/solicitudes/$id'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
@@ -128,6 +212,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PrivacidadRoute: typeof PrivacidadRoute
   STokenRoute: typeof STokenRoute
+  TrabajosIdRoute: typeof TrabajosIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -175,12 +260,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/agenda': {
+      id: '/admin/agenda'
+      path: '/agenda'
+      fullPath: '/admin/agenda'
+      preLoaderRoute: typeof AdminAgendaRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/ajustes': {
+      id: '/admin/ajustes'
+      path: '/ajustes'
+      fullPath: '/admin/ajustes'
+      preLoaderRoute: typeof AdminAjustesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/historial': {
+      id: '/admin/historial'
+      path: '/historial'
+      fullPath: '/admin/historial'
+      preLoaderRoute: typeof AdminHistorialRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/trabajos': {
+      id: '/admin/trabajos'
+      path: '/trabajos'
+      fullPath: '/admin/trabajos'
+      preLoaderRoute: typeof AdminTrabajosRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/s/$token': {
       id: '/s/$token'
       path: '/s/$token'
       fullPath: '/s/$token'
       preLoaderRoute: typeof STokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/trabajos/$id': {
+      id: '/trabajos/$id'
+      path: '/trabajos/$id'
+      fullPath: '/trabajos/$id'
+      preLoaderRoute: typeof TrabajosIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/fotos/$id': {
+      id: '/admin/fotos/$id'
+      path: '/fotos/$id'
+      fullPath: '/admin/fotos/$id'
+      preLoaderRoute: typeof AdminFotosIdRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/solicitudes/$id': {
+      id: '/admin/solicitudes/$id'
+      path: '/solicitudes/$id'
+      fullPath: '/admin/solicitudes/$id'
+      preLoaderRoute: typeof AdminSolicitudesIdRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -193,11 +327,23 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteRouteChildren {
+  AdminAgendaRoute: typeof AdminAgendaRoute
+  AdminAjustesRoute: typeof AdminAjustesRoute
+  AdminHistorialRoute: typeof AdminHistorialRoute
+  AdminTrabajosRoute: typeof AdminTrabajosRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminFotosIdRoute: typeof AdminFotosIdRoute
+  AdminSolicitudesIdRoute: typeof AdminSolicitudesIdRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminAgendaRoute: AdminAgendaRoute,
+  AdminAjustesRoute: AdminAjustesRoute,
+  AdminHistorialRoute: AdminHistorialRoute,
+  AdminTrabajosRoute: AdminTrabajosRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminFotosIdRoute: AdminFotosIdRoute,
+  AdminSolicitudesIdRoute: AdminSolicitudesIdRoute,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
@@ -211,6 +357,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PrivacidadRoute: PrivacidadRoute,
   STokenRoute: STokenRoute,
+  TrabajosIdRoute: TrabajosIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

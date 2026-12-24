@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig, triggers } from "cf/config";
 
 import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
 
@@ -8,10 +8,10 @@ export default defineConfig({
     entrypoint,
     compatibilityDate: "2026-12-24",
     domains: ["inkyra.app", "www.inkyra.app"],
+    triggers: [triggers.scheduled({ schedule: "0 13 * * *" })],
     observability: { enabled: true, traces: { enabled: true } },
     env: {
       DB: bindings.d1({ id: "8f5330cd-30c7-4860-943b-952c38c07ef3", name: "inkyra" }),
-      PUBLIC_BUCKET: bindings.r2({ name: "app-tattoo" }),
       PRIVATE_BUCKET: bindings.r2({ name: "inkyra-private" }),
       IMAGES: bindings.images(),
       AI: bindings.ai(),

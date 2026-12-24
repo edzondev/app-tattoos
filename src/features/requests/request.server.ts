@@ -1,29 +1,19 @@
-import { env } from "cloudflare:workers";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db";
-import { request } from "@/db/schema";
+import { booking, request } from "@/db/schema";
+import { savePhoto } from "@/features/photos/photos.server";
+import { readSettings } from "@/features/settings/settings.server";
 
 import { signToken, verifyToken } from "./link.server";
 import { estimatePrice } from "./price";
-import { MAX_PHOTO_SIDE } from "./request.schema";
 import type { RequestInput } from "./request.schema";
-
-// Volver a codificar la foto descarta archivos disfrazados y borra los datos ocultos, como el GPS
-async function savePhoto(photo: File) {
-  const image = await env.IMAGES.input(photo.stream())
-    .transform({ width: MAX_PHOTO_SIDE, height: MAX_PHOTO_SIDE, fit: "scale-down" })
-    .output({ format: "image/webp", quality: 80 });
-  const key = `requests/${crypto.randomUUID()}.webp`;
-  await env.PRIVATE_BUCKET.put(key, await image.response().arrayBuffer(), {
-    httpMetadata: { contentType: "image/webp" },
-  });
-  return key;
-}
+import { changeStatus, claimSlot } from "./transitions.server";
 
 export async function createRequest(input: RequestInput) {
-  const { name, whatsapp, idea, zone, coverUp, cm, detail, color, photo } = input;
-  const range = estimatePrice({ cm, detail, color });
+  const { name, whatsapp, idea, zone, coverUp, cm, detail, color, photo, workId } = input;
+  const { pricing } = await readSettings();
+  const range = estimatePrice({ cm, detail, color }, pricing);
   const quote = { cm, detail, color, priceMin: range?.min, priceMax: range?.max };
 
   const { id } = await db
@@ -34,7 +24,8 @@ export async function createRequest(input: RequestInput) {
       idea,
       zone,
       coverUp,
-      photoKey: photo && (await savePhoto(photo)),
+      workId: await existingWork(workId),
+      photoKey: photo && (await savePhoto("requests", photo)),
       ...(coverUp ? null : quote),
     })
     .returning({ id: request.id })
@@ -42,15 +33,70 @@ export async function createRequest(input: RequestInput) {
   return signToken(id);
 }
 
-// Solo lo que el cliente ve en su enlace. El WhatsApp no sale de la base
-export async function findRequest(token: string) {
+// El trabajo pudo borrarse mientras la persona llenaba el formulario
+async function existingWork(id: number | undefined) {
+  const found = id && (await db.query.work.findFirst({ where: (work) => eq(work.id, id) }));
+  return found ? found.id : null;
+}
+
+async function findRow(token: string) {
   const id = await verifyToken(token);
-  if (id === null) {
+  return id === null
+    ? null
+    : ((await db.query.request.findFirst({ where: eq(request.id, id) })) ?? null);
+}
+
+// Solo lo que el cliente ve en su enlace. Su WhatsApp no sale de la base
+export async function findRequest(token: string) {
+  const row = await findRow(token);
+  if (!row) {
     return null;
   }
-  const row = await db.query.request.findFirst({
-    where: eq(request.id, id),
-    columns: { whatsapp: false, photoKey: false, createdAt: false },
-  });
-  return row ?? null;
+  const {
+    whatsapp: _whatsapp,
+    photoKey: _photoKey,
+    workId: _workId,
+    offeredDates,
+    ...visible
+  } = row;
+  const { payHolder, payNumber, whatsapp, address } = await readSettings();
+
+  const offered = (offeredDates ?? []).map((time) => new Date(time));
+  const taken = await db.query.booking.findMany({ where: inArray(booking.startsAt, offered) });
+  const own = await db.query.booking.findFirst({ where: eq(booking.requestId, row.id) });
+  const now = new Date();
+
+  return {
+    ...visible,
+    expired: row.expiresAt !== null && row.expiresAt < now,
+    dates: offered.map((date) => ({
+      date,
+      free: date > now && !taken.some(({ startsAt }) => startsAt.getTime() === date.getTime()),
+    })),
+    appointment: own?.startsAt ?? null,
+    payHolder,
+    payNumber,
+    studioWhatsapp: whatsapp,
+    // La dirección es solo para quien ya tiene su cita
+    address: row.status === "booked" ? address : "",
+  };
+}
+
+export type ClientRequest = NonNullable<Awaited<ReturnType<typeof findRequest>>>;
+
+export async function claimDeposit(token: string, date: Date) {
+  const row = await findRow(token);
+  if (!row?.offeredDates?.includes(date.getTime()) || date < new Date()) {
+    throw new Error("Esa fecha no se ofreció");
+  }
+  return { claimed: await claimSlot(row.id, date), name: row.name, deposit: row.deposit };
+}
+
+export async function askNewDates(token: string) {
+  const row = await findRow(token);
+  if (!row) {
+    throw new Error("Enlace inválido");
+  }
+  await changeStatus(row.id, ["quoted"], { status: "new" });
+  return row.name;
 }

@@ -14,35 +14,50 @@ export const DEFAULT_QUOTE: Quote = { cm: 12, detail: "line", color: false };
 
 export type PriceRange = { min: number; max: number };
 
-// Soles, por tamaño (hasta 8, 15 y 25 cm). Tabla de partida: falta que el tatuador la confirme
-const TABLE: Record<Detail, [PriceRange, PriceRange, PriceRange]> = {
-  line: [
-    { min: 100, max: 150 },
-    { min: 180, max: 240 },
-    { min: 280, max: 380 },
-  ],
-  shade: [
-    { min: 120, max: 180 },
-    { min: 220, max: 320 },
-    { min: 360, max: 520 },
-  ],
-  fill: [
-    { min: 180, max: 260 },
-    { min: 320, max: 450 },
-    { min: 550, max: 800 },
-  ],
+export const SIZE_LIMITS = [8, 15, MAX_CM] as const;
+
+export type Pricing = {
+  // Soles, por tamaño: hasta 8, 15 y 25 cm
+  table: Record<Detail, [PriceRange, PriceRange, PriceRange]>;
+  colorPercent: number;
 };
-const COLOR_FACTOR = 1.2;
+
+// Tabla de partida. La que vale es la que el tatuador guarda en Ajustes
+export const DEFAULT_PRICING: Pricing = {
+  table: {
+    line: [
+      { min: 100, max: 150 },
+      { min: 180, max: 240 },
+      { min: 280, max: 380 },
+    ],
+    shade: [
+      { min: 120, max: 180 },
+      { min: 220, max: 320 },
+      { min: 360, max: 520 },
+    ],
+    fill: [
+      { min: 180, max: 260 },
+      { min: 320, max: 450 },
+      { min: 550, max: 800 },
+    ],
+  },
+  colorPercent: 20,
+};
 
 const roundToTen = (soles: number) => Math.round(soles / 10) * 10;
 
 // `null`: demasiado grande para dar un rango sin ver la idea
-export function estimatePrice({ cm, detail, color }: Quote): PriceRange | null {
+export function estimatePrice({ cm, detail, color }: Quote, pricing: Pricing): PriceRange | null {
   if (cm > MAX_CM) {
     return null;
   }
-  const [small, medium, large] = TABLE[detail];
-  const { min, max } = cm <= 8 ? small : cm <= 15 ? medium : large;
-  const factor = color ? COLOR_FACTOR : 1;
+  const [small, medium, large] = pricing.table[detail];
+  const { min, max } = cm <= SIZE_LIMITS[0] ? small : cm <= SIZE_LIMITS[1] ? medium : large;
+  const factor = color ? 1 + pricing.colorPercent / 100 : 1;
   return { min: roundToTen(min * factor), max: roundToTen(max * factor) };
 }
+
+export type DepositRules = { depositPercent: number; depositMin: number };
+
+export const suggestDeposit = (price: number, { depositPercent, depositMin }: DepositRules) =>
+  Math.min(price, Math.max(depositMin, Math.round((price * depositPercent) / 100)));

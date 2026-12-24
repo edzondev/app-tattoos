@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { BrushLink, Marked } from "@/components/ui/brush";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
+import { formatSoles } from "@/features/requests/labels";
 import { DEFAULT_QUOTE } from "@/features/requests/price";
 import {
   ColorField,
@@ -15,48 +16,59 @@ import {
   DetailField,
   SizeField,
 } from "@/features/requests/quote-fields";
+import { getPublicSettings } from "@/features/settings/settings.functions";
+import { WorkGallery } from "@/features/works/work-gallery";
+import { getWorks } from "@/features/works/work.functions";
 
 export const Route = createFileRoute("/")({
   // Los buscadores entran en la fase 6, con los trabajos y los textos legales
   head: () => ({ meta: [{ name: "robots", content: "noindex" }] }),
+  loader: async () => {
+    const [settings, works] = await Promise.all([getPublicSettings(), getWorks()]);
+    return { settings, works };
+  },
   component: Home,
 });
 
-const PERKS = [
-  { icon: "calendar", text: "Tú eliges la fecha" },
-  { icon: "coins", text: "Separas con 30\u00A0%" },
-  { icon: "camera", text: "Manda tu foto" },
-] as const;
+type Deposit = { depositPercent: number; depositMin: number };
 
-const STEPS = [
-  {
-    icon: "brush",
-    tone: "bone",
-    title: "Mandas tu idea",
-    text: "Escríbela o sube una foto. El rango de precio sale al instante.",
-  },
-  {
-    icon: "phone",
-    tone: "blue",
-    title: "Recibes tu precio",
-    text: "El tatuador lo confirma por WhatsApp y te propone tres fechas.",
-  },
-  {
-    icon: "calendar",
-    tone: "orange",
-    title: "Separas tu fecha",
-    text: "Dejas el 30\u00A0% por Yape o Plin y pagas el resto el día de la cita.",
-  },
-] as const;
+const perks = ({ depositPercent }: Deposit) =>
+  [
+    { icon: "calendar", text: "Tú eliges la fecha" },
+    { icon: "coins", text: `Separas con ${depositPercent}\u00A0%` },
+    { icon: "camera", text: "Manda tu foto" },
+  ] as const;
 
-const QUESTIONS = [
+const steps = ({ depositPercent }: Deposit) =>
+  [
+    {
+      icon: "brush",
+      tone: "bone",
+      title: "Mandas tu idea",
+      text: "Escríbela o sube una foto. El rango de precio sale al instante.",
+    },
+    {
+      icon: "phone",
+      tone: "blue",
+      title: "Recibes tu precio",
+      text: "El tatuador lo confirma por WhatsApp y te propone tres fechas.",
+    },
+    {
+      icon: "calendar",
+      tone: "orange",
+      title: "Separas tu fecha",
+      text: `Dejas el ${depositPercent}\u00A0% por Yape o Plin y pagas el resto el día de la cita.`,
+    },
+  ] as const;
+
+const questions = ({ depositPercent, depositMin }: Deposit) => [
   {
     question: "¿El rango es el precio final?",
     answer: "No. El precio final te lo confirma el tatuador después de ver tu idea.",
   },
   {
     question: "¿Cuánto dejo de adelanto?",
-    answer: "El 30\u00A0% del precio, con un mínimo de S/\u00A050.",
+    answer: `El ${depositPercent}\u00A0% del precio, con un mínimo de ${formatSoles(depositMin)}.`,
   },
   {
     question: "¿Puedo cambiar la fecha?",
@@ -66,7 +78,8 @@ const QUESTIONS = [
 
 function Home() {
   const [quote, setQuote] = useState(DEFAULT_QUOTE);
-  const { price, note } = describePrice(quote);
+  const { settings, works } = Route.useLoaderData();
+  const { price, note } = describePrice(quote, settings.pricing);
 
   return (
     <>
@@ -105,7 +118,7 @@ function Home() {
               Ver mi precio
             </BrushLink>
             <ul className="hidden flex-wrap gap-2.5 md:flex">
-              {PERKS.map(({ icon, text }) => (
+              {perks(settings).map(({ icon, text }) => (
                 <li
                   key={icon}
                   className="border-ink font-display flex min-h-12 items-center gap-2.5 rounded-[18px] border-2 pr-[18px] pl-3 text-lg uppercase"
@@ -151,12 +164,14 @@ function Home() {
           </Card>
         </div>
 
+        {works.length > 0 && <WorkGallery works={works} />}
+
         <section
           id="como"
           aria-label="Cómo funciona"
           className="grid scroll-mt-5 gap-2.5 md:gap-4 lg:grid-cols-3"
         >
-          {STEPS.map(({ icon, tone, title, text }) => (
+          {steps(settings).map(({ icon, tone, title, text }) => (
             <Card
               key={title}
               tone={tone}
@@ -175,7 +190,7 @@ function Home() {
           <Card>
             <h2 className="text-[34px] md:text-5xl">Antes de que preguntes</h2>
             <dl>
-              {QUESTIONS.map(({ question, answer }) => (
+              {questions(settings).map(({ question, answer }) => (
                 <div key={question} className="border-ink border-t-2 py-4">
                   <dt className="text-lg font-bold">{question}</dt>
                   <dd className="mt-1">{answer}</dd>

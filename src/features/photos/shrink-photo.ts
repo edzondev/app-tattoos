@@ -1,4 +1,4 @@
-import { MAX_PHOTO_SIDE } from "./request.schema";
+import { MAX_PHOTO_SIDE } from "./photo.schema";
 
 // Una foto de celular pesa varios MB. Reducida sube rápido aun con mala señal
 export async function shrinkPhoto(file: File) {

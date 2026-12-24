@@ -1,5 +1,7 @@
 import handler from "@tanstack/react-start/server-entry";
 
+import { deleteOldPhotos, sendDailyNotice } from "@/features/daily/daily.server";
+
 export default {
   fetch(request) {
     const url = new URL(request.url);
@@ -9,5 +11,14 @@ export default {
       return Response.redirect(url.href, 301);
     }
     return handler.fetch(request);
+  },
+  // Cada mañana a las 8 en Lima. Si una tarea falla, la otra corre igual
+  async scheduled() {
+    const results = await Promise.allSettled([deleteOldPhotos(), sendDailyNotice()]);
+    for (const result of results) {
+      if (result.status === "rejected") {
+        console.error({ message: "tarea diaria fallida", error: String(result.reason) });
+      }
+    }
   },
 } satisfies ExportedHandler<Env>;
