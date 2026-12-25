@@ -24,8 +24,7 @@ export function useCaseAction(row: Case, artistName: string) {
   const { run, busy, failed } = useAction();
 
   async function act(action: CaseAction) {
-    const saved = await run(() => updateCase({ data: { id: row.id, action } }));
-    if (saved && action !== "finish") {
+    if (await run(() => updateCase({ data: { id: row.id, action } }))) {
       window.location.assign(whatsappUrl(row.whatsapp, actionMessage(action, row, artistName)));
     }
   }

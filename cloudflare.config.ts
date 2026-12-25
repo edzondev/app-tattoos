@@ -15,7 +15,8 @@ export default defineConfig({
       PRIVATE_BUCKET: bindings.r2({ name: "inkyra-private" }),
       IMAGES: bindings.images(),
       AI: bindings.ai(),
-      // Correos con acceso al panel, separados por comas
+      EMAIL: bindings.sendEmail({ allowedSenderAddresses: ["panel@avisos.inkyra.app"] }),
+      // Correos con acceso al panel, separados por comas. También reciben los avisos
       ADMIN_EMAILS: bindings.secret(),
       BETTER_AUTH_SECRET: bindings.secret(),
       GOOGLE_CLIENT_ID: bindings.secret(),

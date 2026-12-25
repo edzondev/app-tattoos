@@ -13,14 +13,16 @@ export const quoteSearchSchema = z.object({
   trabajo: z.number().int().positive().optional().catch(undefined),
 });
 
+export const ideaSchema = z
+  .string()
+  .trim()
+  .min(3, "Cuéntanos qué te quieres tatuar.")
+  .max(600, "Resúmelo un poco: máximo 600 letras.");
+
 // Mismo esquema en el celular, para avisar al instante, y en el servidor, que es el que manda
 export const requestSchema = z
   .object({
-    idea: z
-      .string()
-      .trim()
-      .min(3, "Cuéntanos qué te quieres tatuar.")
-      .max(600, "Resúmelo un poco: máximo 600 letras."),
+    idea: ideaSchema,
     zone: z.enum(ZONES, "Elige en qué parte."),
     coverUp: z.stringbool().default(false),
     cm: z.coerce.number().int().min(MIN_CM).max(OVER_MAX_CM).default(DEFAULT_QUOTE.cm),

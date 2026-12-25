@@ -137,6 +137,22 @@ export const request = sqliteTable("request", {
   createdAt,
 });
 
+// Bocetos hechos con IA. La fila se crea antes de dibujar: así cuenta para los topes
+
+export const sketch = sqliteTable(
+  "sketch",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    requestId: integer()
+      .notNull()
+      .references(() => request.id, { onDelete: "cascade" }),
+    // Vacío mientras se dibuja
+    photoKey: text(),
+    createdAt,
+  },
+  (table) => [index("sketch_request_idx").on(table.requestId)],
+);
+
 // Horas ocupadas. La hora es la clave: dos personas no pueden tener la misma.
 // Con `requestId` es una cita de la web, con `label` una cita anotada a mano y sin nada, una hora bloqueada
 

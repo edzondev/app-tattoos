@@ -24,7 +24,7 @@ const sections = (provider: Provider) => [
   },
   {
     title: "Qué guardamos",
-    text: "Si pides una cotización: tu nombre, tu WhatsApp, lo que nos cuentas de tu tatuaje y la foto que subas. A cada foto le quitamos los datos ocultos, como el lugar donde se tomó. Si usas el Libro de Reclamaciones: los datos que pide la ley, como tu documento, dirección y correo.",
+    text: "Si pides una cotización: tu nombre, tu WhatsApp, lo que nos cuentas de tu tatuaje y la foto que subas. A cada foto le quitamos los datos ocultos, como el lugar donde se tomó. Si pides un boceto: el texto que escribas se usa para dibujarlo y guardamos la imagen. Si usas el Libro de Reclamaciones: los datos que pide la ley, como tu documento, dirección y correo.",
   },
   {
     title: "Para qué",
@@ -36,11 +36,11 @@ const sections = (provider: Provider) => [
   },
   {
     title: "Dónde están",
-    text: "En el banco de datos «Clientes de Inkyra», en servidores de Cloudflare, Inc. (Estados Unidos), fuera del Perú. Cloudflare también comprueba que quien envía un formulario es una persona. Cuando te escribimos, el mensaje pasa por WhatsApp. Tus fotos no son públicas: solo las ve el tatuador.",
+    text: "En el banco de datos «Clientes de Inkyra», en servidores de Cloudflare, Inc. (Estados Unidos), fuera del Perú. Cloudflare también comprueba que quien envía un formulario es una persona. Cuando te escribimos, el mensaje pasa por WhatsApp. El boceto lo dibuja una inteligencia artificial de Cloudflare, que solo recibe ese texto: no tu nombre, tu WhatsApp ni tu foto. Los avisos al tatuador pasan por su celular y su correo de Google. Tus fotos y bocetos no son públicos: solo los ven tú y el tatuador.",
   },
   {
     title: "Cuánto tiempo",
-    text: "Borramos tu foto a los 90 días de cerrar tu solicitud, y el resto de tus datos a los 2 años sin movimiento. Las hojas del Libro de Reclamaciones se guardan 2 años.",
+    text: "Borramos tu foto y tus bocetos a los 90 días de cerrar tu solicitud, y el resto de tus datos a los 2 años sin movimiento. Las hojas del Libro de Reclamaciones se guardan 2 años.",
   },
   {
     title: "Tus derechos",

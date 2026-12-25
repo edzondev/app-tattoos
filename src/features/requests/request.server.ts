@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { booking, request } from "@/db/schema";
 import { savePhoto } from "@/features/photos/photos.server";
 import { readSettings } from "@/features/settings/settings.server";
+import { countSketchesLeft, listSketches } from "@/features/sketches/sketch.server";
 
 import { signToken, verifyToken } from "./link.server";
 import { estimatePrice } from "./price";
@@ -40,7 +41,7 @@ async function existingWork(id: number | undefined) {
   return found ? found.id : null;
 }
 
-async function findRow(token: string) {
+export async function findRow(token: string) {
   const id = await verifyToken(token);
   return id === null
     ? null
@@ -60,7 +61,7 @@ export async function findRequest(token: string) {
     offeredDates,
     ...visible
   } = row;
-  const { payHolder, payNumber, whatsapp, address } = await readSettings();
+  const { payHolder, payNumber, whatsapp, address, cancelPolicy, reviewUrl } = await readSettings();
 
   const offered = (offeredDates ?? []).map((time) => new Date(time));
   const taken = await db.query.booking.findMany({ where: inArray(booking.startsAt, offered) });
@@ -77,6 +78,10 @@ export async function findRequest(token: string) {
     appointment: own?.startsAt ?? null,
     payHolder,
     payNumber,
+    cancelPolicy,
+    reviewUrl,
+    sketches: await listSketches(row.id),
+    sketchesLeft: await countSketchesLeft(row),
     studioWhatsapp: whatsapp,
     // La dirección es solo para quien ya tiene su cita
     address: row.status === "booked" ? address : "",

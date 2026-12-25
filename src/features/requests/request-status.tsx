@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Facts } from "@/components/ui/facts";
 import { Icon } from "@/components/ui/icon";
 import type { IconName } from "@/components/ui/icon";
+import { SketchCard } from "@/features/sketches/sketch-card";
 import { dayParts, formatDateTime, formatDay, formatShortDay, formatTime, toDay } from "@/lib/lima";
 import { useAction } from "@/lib/use-action";
 import { whatsappUrl } from "@/lib/whatsapp";
@@ -65,12 +66,15 @@ function StudioWhatsapp({
   );
 }
 
-function Sent({ request }: { request: ClientRequest }) {
+function Sent({ request, token }: Props) {
   return (
-    <Card>
-      <h2 className="text-[28px] md:text-[34px]">Lo que nos mandaste</h2>
-      <Facts facts={[["Idea", request.idea], ...describeRequest(request)]} />
-    </Card>
+    <div className="flex min-w-0 flex-col gap-2.5 md:gap-4">
+      <SketchCard request={request} token={token} />
+      <Card>
+        <h2 className="text-[28px] md:text-[34px]">Lo que nos mandaste</h2>
+        <Facts facts={[["Idea", request.idea], ...describeRequest(request)]} />
+      </Card>
+    </div>
   );
 }
 
@@ -98,7 +102,7 @@ function Notice({
   );
 }
 
-function Received({ request }: { request: ClientRequest }) {
+function Received({ request, token }: Props) {
   return (
     <>
       <Card className="overflow-hidden md:gap-7 md:p-10 lg:min-h-[720px]">
@@ -119,7 +123,7 @@ function Received({ request }: { request: ClientRequest }) {
           className="mx-auto -mb-10 w-[340px] max-w-full md:absolute md:-right-20 md:-bottom-8 md:mb-0 md:w-[420px]"
         />
       </Card>
-      <Sent request={request} />
+      <Sent request={request} token={token} />
     </>
   );
 }
@@ -191,7 +195,8 @@ function Quoted({ request, token }: Props) {
   const [chosen, setChosen] = useState<number>();
   const [lost, setLost] = useState<Date>();
 
-  const { price, deposit, dates, expiresAt, depositMissing, payHolder, payNumber } = request;
+  const { price, deposit, dates, expiresAt, depositMissing, payHolder, payNumber, cancelPolicy } =
+    request;
   const free = dates.filter((option) => option.free);
   // Si la elegida se ocupa mientras mira la página, pasa a la siguiente libre
   const selected = free.find(({ date }) => date.getTime() === chosen) ?? free[0];
@@ -251,7 +256,7 @@ function Quoted({ request, token }: Props) {
           </p>
         </Card>
         <div className="max-lg:hidden">
-          <Sent request={request} />
+          <Sent request={request} token={token} />
         </div>
       </div>
       <div className="flex flex-col gap-2.5 md:gap-4">
@@ -292,7 +297,7 @@ function Quoted({ request, token }: Props) {
         )}
         <p className="text-ash px-2 text-[15px]">
           {expiresAt && `Vence el ${formatDay(toDay(expiresAt))}. `}
-          Puedes cambiar la fecha una vez, gratis, si avisas 48 horas antes.
+          Puedes cambiar la fecha una vez, gratis, si avisas 48 horas antes. {cancelPolicy}
         </p>
         <div className="bg-ink border-edge max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-2.5 max-lg:border-t-2 max-lg:px-3 max-lg:pt-2.5 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))]">
           <BrushButton onClick={claim} disabled={busy} className="min-h-[76px] w-full">
@@ -328,7 +333,7 @@ function Expired({ request, token }: Props) {
           Pedir fechas nuevas
         </BrushButton>
       </Notice>
-      <Sent request={request} />
+      <Sent request={request} token={token} />
     </>
   );
 }
@@ -463,19 +468,31 @@ function Booked({ request }: { request: ClientRequest }) {
   );
 }
 
-function Done({ request }: { request: ClientRequest }) {
+function Done({ request, token }: Props) {
   return (
     <>
       <Notice icon="heart" step={3} title={`Gracias, ${firstName(request.name)}`}>
-        <p>Tu tatuaje está terminado. Si tienes una duda mientras sana, escríbenos.</p>
-        <StudioWhatsapp request={request} text="Tengo una duda sobre mi tatuaje." />
+        <p>
+          Tu tatuaje está terminado. Si tienes una duda mientras sana, escríbenos.
+          {request.reviewUrl && " Tu reseña ayuda a que más gente nos encuentre."}
+        </p>
+        {request.reviewUrl && (
+          <ButtonAnchor href={request.reviewUrl} target="_blank" rel="noreferrer">
+            Dejar una reseña en Google
+          </ButtonAnchor>
+        )}
+        <StudioWhatsapp
+          request={request}
+          kind={request.reviewUrl ? "line" : "solid"}
+          text="Tengo una duda sobre mi tatuaje."
+        />
       </Notice>
-      <Sent request={request} />
+      <Sent request={request} token={token} />
     </>
   );
 }
 
-function Closed({ request }: { request: ClientRequest }) {
+function Closed({ request, token }: Props) {
   const neverQuoted = request.price === null;
   return (
     <>
@@ -491,7 +508,7 @@ function Closed({ request }: { request: ClientRequest }) {
         <ButtonLink to="/cotizar">Mandar otra idea</ButtonLink>
         <StudioWhatsapp request={request} kind="line" text="Tengo una duda sobre mi solicitud." />
       </Notice>
-      <Sent request={request} />
+      <Sent request={request} token={token} />
     </>
   );
 }
@@ -499,7 +516,7 @@ function Closed({ request }: { request: ClientRequest }) {
 export function RequestStatus({ request, token }: Props) {
   switch (request.status) {
     case "new":
-      return <Received request={request} />;
+      return <Received request={request} token={token} />;
     case "quoted":
       return request.expired || !request.dates.some(({ free }) => free) ? (
         <Expired request={request} token={token} />
@@ -511,8 +528,8 @@ export function RequestStatus({ request, token }: Props) {
     case "booked":
       return <Booked request={request} />;
     case "done":
-      return <Done request={request} />;
+      return <Done request={request} token={token} />;
     case "closed":
-      return <Closed request={request} />;
+      return <Closed request={request} token={token} />;
   }
 }

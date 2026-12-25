@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { MAX_PHOTO_SIDE } from "./photo.schema";
 
 // Volver a codificar la foto descarta archivos disfrazados y borra los datos ocultos, como el GPS
-export async function savePhoto(folder: "requests" | "works", photo: File) {
+export async function savePhoto(folder: "requests" | "sketches" | "works", photo: Blob) {
   const image = await env.IMAGES.input(photo.stream())
     .transform({ width: MAX_PHOTO_SIDE, height: MAX_PHOTO_SIDE, fit: "scale-down" })
     .output({ format: "image/webp", quality: 80 });
@@ -21,4 +21,8 @@ export async function servePhoto(key: string, cacheControl: string) {
     : new Response(null, { status: 404 });
 }
 
-export const deletePhotos = (keys: Array<string>) => env.PRIVATE_BUCKET.delete(keys);
+export async function deletePhotos(keys: Array<string>) {
+  if (keys.length > 0) {
+    await env.PRIVATE_BUCKET.delete(keys);
+  }
+}

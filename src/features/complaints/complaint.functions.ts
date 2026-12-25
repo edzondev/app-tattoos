@@ -3,7 +3,7 @@ import { getRequestIP } from "@tanstack/react-start/server";
 import { waitUntil } from "cloudflare:workers";
 
 import { adminFn } from "@/features/auth/auth.functions";
-import { sendPush } from "@/features/push/push.server";
+import { notify } from "@/features/push/notify.server";
 import { isHuman } from "@/features/requests/turnstile.server";
 import { formatDay } from "@/lib/lima";
 
@@ -19,7 +19,7 @@ export const submitComplaint = createServerFn({ method: "POST" })
     }
     const saved = await createComplaint(data);
     waitUntil(
-      sendPush({
+      notify({
         title: "Alguien escribió en el Libro de Reclamaciones",
         body: `Respóndele hasta el ${formatDay(saved.deadline)}.`,
         url: "/admin/reclamos",

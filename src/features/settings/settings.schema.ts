@@ -39,6 +39,15 @@ export const settingsSchema = z.object({
   payNumber: phone.default(""),
   artistName: text.default(""),
   whatsapp: phone.default(""),
+  // Qué pasa con el adelanto si el cliente cancela. Lo decide el tatuador
+  cancelPolicy: z.string().trim().max(300, "Resúmelo: máximo 300 letras.").default(""),
+  // El enlace "Pedir reseñas" de su ficha de Google
+  reviewUrl: z
+    .union([
+      z.literal(""),
+      z.url({ protocol: /^https$/, error: "El enlace de reseñas empieza con https://" }),
+    ])
+    .default(""),
   // Solo la ve quien ya tiene su cita confirmada
   address: text.default(""),
   // Datos legales. Son públicos: van en la privacidad y en el Libro de Reclamaciones

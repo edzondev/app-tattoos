@@ -26,6 +26,8 @@ export default defineConfig({
   test: {
     // Start registra sus funciones al compilar; con módulos en caché no las reconoce
     fsModuleCache: false,
+    // Por eso la primera prueba de cada archivo compila la app entera y tarda más
+    testTimeout: 20_000,
     setupFiles: ["./test/setup.ts"],
     // Start lo define en `cf dev` y `cf build`, pero no en Vitest
     env: { TSS_SERVER_FN_BASE: "/_serverFn/" },

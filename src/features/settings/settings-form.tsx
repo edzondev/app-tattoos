@@ -4,7 +4,7 @@ import type { SubmitEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { BrushButton } from "@/components/ui/brush";
 import { Card } from "@/components/ui/card";
-import { Field, INPUT } from "@/components/ui/field";
+import { AreaField, Field, INPUT } from "@/components/ui/field";
 import { DETAIL_LABELS } from "@/features/requests/labels";
 import { DETAILS, SIZE_LIMITS } from "@/features/requests/price";
 import type { Detail } from "@/features/requests/price";
@@ -45,6 +45,8 @@ function readSettingsForm(form: HTMLFormElement) {
     artistName: text("artistName"),
     whatsapp: text("whatsapp"),
     address: text("address"),
+    cancelPolicy: text("cancelPolicy"),
+    reviewUrl: text("reviewUrl"),
     legalName: text("legalName"),
     ruc: text("ruc"),
     legalAddress: text("legalAddress"),
@@ -182,6 +184,11 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             defaultValue={settings.pricing.colorPercent}
           />
         </div>
+        <AreaField
+          label="Si el cliente cancela, ¿qué pasa con su adelanto?"
+          name="cancelPolicy"
+          defaultValue={settings.cancelPolicy}
+        />
       </Card>
 
       <Card>
@@ -201,6 +208,12 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           label="Dirección, solo la ve quien ya tiene cita"
           name="address"
           defaultValue={settings.address}
+        />
+        <Field
+          label="Enlace para reseñas de Google"
+          name="reviewUrl"
+          type="url"
+          defaultValue={settings.reviewUrl}
         />
       </Card>
 

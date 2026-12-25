@@ -10,6 +10,7 @@ import type { Status } from "@/features/requests/status";
 import { changeStatus } from "@/features/requests/transitions.server";
 import { canQuote, hasLegalData } from "@/features/settings/settings.schema";
 import { readSettings } from "@/features/settings/settings.server";
+import { listSketches } from "@/features/sketches/sketch.server";
 import { SITE_URL } from "@/lib/site";
 
 import type { CaseAction } from "./case.schema";
@@ -83,6 +84,7 @@ export async function readCase(id: number) {
   const { depositPercent, depositMin, artistName } = settings;
   return {
     ...found,
+    sketches: await listSketches(id),
     now: new Date(),
     slots,
     suggestedDates: suggestSlots(slots),

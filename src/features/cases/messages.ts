@@ -36,7 +36,7 @@ export const movedMessage = (
   `${greet(name, artistName)} Cambié tu cita al ${formatDateTime(startsAt)} Aquí están los detalles: ${link}`;
 
 export function actionMessage(
-  action: Exclude<CaseAction, "finish">,
+  action: CaseAction,
   {
     name,
     link,
@@ -58,6 +58,8 @@ export function actionMessage(
       return `${hello} Llegó tu adelanto de ${formatSoles(deposit ?? 0)}. Tu cita es el ${startsAt ? formatDateTime(startsAt) : ""} Todo está aquí: ${link}`;
     case "missing":
       return `${hello} Todavía no veo tu adelanto de ${formatSoles(deposit ?? 0)}. ¿Me dices a qué hora lo mandaste? También puedes elegir otra fecha aquí: ${link}`;
+    case "finish":
+      return `${hello} Gracias por tatuarte conmigo. Si tienes una duda mientras sana, escríbeme por aquí. Tu página queda aquí: ${link}`;
     case "close":
       return startsAt
         ? `${hello} Tengo que cancelar tu cita del ${formatDateTime(startsAt)} `
