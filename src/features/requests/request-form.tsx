@@ -3,10 +3,9 @@ import { useState } from "react";
 import type { ChangeEvent, SubmitEvent } from "react";
 import { z } from "zod";
 
-import { Alert } from "@/components/ui/alert";
 import { BrushButton } from "@/components/ui/brush";
 import { Card } from "@/components/ui/card";
-import { FieldError, fieldProps, INPUT } from "@/components/ui/field";
+import { AreaField, FieldError, fieldProps, INPUT } from "@/components/ui/field";
 import type { Errors } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { shrinkPhoto } from "@/features/photos/shrink-photo";
@@ -18,18 +17,9 @@ import type { Pricing, Quote, Zone } from "./price";
 import { ColorField, describePrice, DetailField, SizeField } from "./quote-fields";
 import { submitRequest } from "./request.functions";
 import { requestSchema } from "./request.schema";
+import { SendFailure } from "./send-failure";
+import type { SendStatus } from "./send-failure";
 import { resetTurnstile, Turnstile } from "./turnstile";
-
-const FAILURES = {
-  unverified: {
-    title: "Un segundo más",
-    text: "Estamos comprobando que eres una persona. Espera un momento y envía otra vez.",
-  },
-  failed: {
-    title: "No se pudo enviar",
-    text: "Revisa tu internet y envía otra vez. Todo lo que escribiste sigue aquí.",
-  },
-};
 
 function PhotoField({
   coverUp,
@@ -79,7 +69,7 @@ export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
   const [coverUp, setCoverUp] = useState(false);
   const [photo, setPhoto] = useState<{ file: File; url: string }>();
   const [errors, setErrors] = useState<Errors>({});
-  const [status, setStatus] = useState<"idle" | "sending" | keyof typeof FAILURES>("idle");
+  const [status, setStatus] = useState<SendStatus>("idle");
 
   const { price, note } = describePrice(quote, pricing, coverUp);
   const sending = status === "sending";
@@ -168,19 +158,13 @@ export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
               <p className="font-bold">Quieres algo como este trabajo. Cuéntanos qué cambiarías.</p>
             </div>
           )}
-          <div className="flex flex-col gap-2">
-            <label htmlFor="idea" className="font-bold">
-              ¿Qué te quieres tatuar?
-            </label>
-            <textarea
-              {...fieldProps("idea", errors)}
-              rows={3}
-              maxLength={600}
-              placeholder="Una rosa con espinas, para mi abuela"
-              className={INPUT}
-            />
-            <FieldError name="idea" errors={errors} />
-          </div>
+          <AreaField
+            label="¿Qué te quieres tatuar?"
+            name="idea"
+            errors={errors}
+            maxLength={600}
+            placeholder="Una rosa con espinas, para mi abuela"
+          />
           <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5">
             <input
               type="checkbox"
@@ -300,11 +284,7 @@ export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
             <FieldError name="consent" errors={errors} />
           </div>
           <Turnstile />
-          {(status === "unverified" || status === "failed") && (
-            <div ref={(node) => node?.scrollIntoView({ block: "center" })}>
-              <Alert title={FAILURES[status].title}>{FAILURES[status].text}</Alert>
-            </div>
-          )}
+          <SendFailure status={status} />
           <BrushButton type="submit" disabled={sending} className="max-lg:hidden lg:min-h-[78px]">
             {sending ? "Enviando" : "Enviar mi idea"}
           </BrushButton>

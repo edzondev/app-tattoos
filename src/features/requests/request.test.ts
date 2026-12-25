@@ -73,6 +73,8 @@ describe("enviar una solicitud", () => {
       priceMax: 240,
       photoKey: null,
     });
+    // De esta fecha dependen el "hace 5 min" del panel y el borrado a los 2 años
+    expect(Date.now() - (saved?.statusAt.getTime() ?? 0)).toBeLessThan(60_000);
 
     const page = await open(await readToken(response));
     expect(page.status).toBe(200);

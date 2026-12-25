@@ -41,9 +41,24 @@ export const settingsSchema = z.object({
   whatsapp: phone.default(""),
   // Solo la ve quien ya tiene su cita confirmada
   address: text.default(""),
+  // Datos legales. Son públicos: van en la privacidad y en el Libro de Reclamaciones
+  legalName: text.default(""),
+  ruc: z
+    .string()
+    .trim()
+    .regex(/^((10|15|17|20)\d{9})?$/, "El RUC tiene 11 números.")
+    .default(""),
+  legalAddress: text.default(""),
+  email: z.union([z.literal(""), z.email("Escribe un correo válido.")]).default(""),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
+
+export type Provider = Pick<Settings, "legalName" | "ruc" | "legalAddress" | "email">;
+
+// Sin estos datos el Libro de Reclamaciones y la privacidad están incompletos
+export const hasLegalData = ({ legalName, ruc, legalAddress, email }: Provider) =>
+  [legalName, ruc, legalAddress, email].every((value) => value !== "");
 
 export const canQuote = ({ weekdays, hours, payHolder, payNumber }: Settings) =>
   weekdays.length > 0 && hours.length > 0 && payHolder !== "" && payNumber !== "";

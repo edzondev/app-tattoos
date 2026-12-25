@@ -12,6 +12,7 @@ import {
   quoteCase,
   updateCase,
 } from "@/features/cases/case.functions";
+import { getComplaints, respondComplaint } from "@/features/complaints/complaint.functions";
 import {
   getVapidPublicKey,
   savePushSubscription,
@@ -56,6 +57,8 @@ const ADMIN_FUNCTIONS = [
   ["saveNote", saveNote, "POST"],
   ["deleteNote", deleteNote, "POST"],
   ["setDayOpen", setDayOpen, "POST"],
+  ["getComplaints", getComplaints, "GET"],
+  ["respondComplaint", respondComplaint, "POST"],
   ["getSettings", getSettings, "GET"],
   ["saveSettings", saveSettings, "POST"],
   ["addWork", addWork, "POST"],
@@ -86,7 +89,7 @@ describe("funciones del panel", () => {
 });
 
 describe("página del panel", () => {
-  it.each(["", "/agenda", "/trabajos", "/ajustes", "/historial", "/solicitudes/1"])(
+  it.each(["", "/agenda", "/trabajos", "/ajustes", "/historial", "/reclamos", "/solicitudes/1"])(
     "/admin%s manda al login sin sesión",
     async (path) => {
       const response = await request(`/admin${path}`);

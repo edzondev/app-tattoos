@@ -29,7 +29,8 @@ El proyecto usa `cf` y `cloudflare.config.ts`. No usa Wrangler.
 
 - El estado de una solicitud solo cambia en `src/features/requests/transitions.server.ts`.
 - Los precios, el horario y el Yape se guardan en Ajustes. En el código solo hay valores de partida.
-- Cada mañana a las 8 (Lima) corre `src/features/daily/daily.server.ts`: resumen del día y borrado de fotos a los 90 días del cierre.
+- Cada mañana a las 8 (Lima) corre `src/features/daily/daily.server.ts`: resumen del día, fotos borradas a los 90 días del cierre y el resto a los 2 años. Si cambias un plazo, cambia también `src/routes/privacidad.tsx`.
+- La portada lleva `noindex` hasta que Ajustes tenga horario, Yape y datos legales (`listed` en `settings.functions.ts`).
 - Toda función del panel nace de `adminFn`, que exige sesión y correo autorizado. Agrégala también a `src/features/auth/admin-access.test.ts`.
 - D1 no admite `db.transaction()`. Usa `db.batch()`.
 

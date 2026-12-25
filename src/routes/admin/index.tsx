@@ -20,10 +20,20 @@ export const Route = createFileRoute("/admin/")({
 });
 
 const GRID = "grid gap-2.5 *:min-w-0 md:grid-cols-2 lg:gap-4 xl:grid-cols-3";
+const ARCHIVE_LINK = "px-2 py-3 font-bold underline decoration-2 underline-offset-4";
 
 function Today() {
-  const { pending, waiting, appointments, now, artistName, ready, vapidPublicKey } =
-    Route.useLoaderData();
+  const {
+    pending,
+    waiting,
+    appointments,
+    now,
+    artistName,
+    ready,
+    legalReady,
+    openComplaints,
+    vapidPublicKey,
+  } = Route.useLoaderData();
   return (
     <>
       <AdminHeading title={pending.length > 0 ? `${pending.length} por atender` : "Todo al día"}>
@@ -35,6 +45,16 @@ function Today() {
           <h2 className="text-[28px]">Antes de cotizar</h2>
           <p>Pon tus días, tus horas y tu Yape. Sin eso no hay fechas ni a dónde pagar.</p>
           <ButtonLink to="/admin/ajustes">Ir a Ajustes</ButtonLink>
+        </Card>
+      )}
+
+      {openComplaints > 0 && (
+        <Card tone="sand" className="items-start">
+          <h2 className="text-[28px]">
+            {openComplaints === 1 ? "Un reclamo" : `${openComplaints} reclamos`} por responder
+          </h2>
+          <p>La ley da 15 días hábiles para contestar por correo.</p>
+          <ButtonLink to="/admin/reclamos">Responder</ButtonLink>
         </Card>
       )}
 
@@ -76,12 +96,24 @@ function Today() {
         </section>
       )}
 
-      <Link
-        to="/admin/historial"
-        className="self-start px-2 py-3 font-bold underline decoration-2 underline-offset-4"
-      >
-        Ver los casos terminados y cerrados
-      </Link>
+      {ready && !legalReady && (
+        <Card tone="sand" className="items-start">
+          <h2 className="text-[28px]">Para salir en Google</h2>
+          <p>
+            Faltan tu RUC y tus datos legales. Mientras tanto, la web solo se abre con el enlace.
+          </p>
+          <ButtonLink to="/admin/ajustes">Ir a Ajustes</ButtonLink>
+        </Card>
+      )}
+
+      <nav aria-label="Archivo" className="flex flex-wrap gap-x-7">
+        <Link to="/admin/historial" className={ARCHIVE_LINK}>
+          Ver los casos terminados y cerrados
+        </Link>
+        <Link to="/admin/reclamos" className={ARCHIVE_LINK}>
+          Libro de Reclamaciones
+        </Link>
+      </nav>
     </>
   );
 }

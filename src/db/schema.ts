@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+import { ITEMS, KINDS } from "../features/complaints/complaint.schema";
 import { DETAILS, ZONES } from "../features/requests/price";
 import { STATUSES } from "../features/requests/status";
 import type { Settings } from "../features/settings/settings.schema";
@@ -122,10 +123,10 @@ export const request = sqliteTable("request", {
   // El trabajo de la portada en el que se inspira
   workId: integer().references(() => work.id, { onDelete: "set null" }),
   status: text({ enum: STATUSES }).notNull().default("new"),
+  // El 0 solo existe por las filas anteriores a la columna: quien inserta pone la fecha
   statusAt: integer({ mode: "timestamp" })
     .notNull()
-    .default(sql`0`)
-    .$defaultFn(() => new Date()),
+    .default(sql`0`),
   // La cotización del tatuador
   price: integer(),
   deposit: integer(),
@@ -145,6 +146,27 @@ export const booking = sqliteTable("booking", {
     .unique()
     .references(() => request.id, { onDelete: "cascade" }),
   label: text(),
+});
+
+// Libro de Reclamaciones. De su id sale el número correlativo (`formatNumber`)
+
+export const complaint = sqliteTable("complaint", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  kind: text({ enum: KINDS }).notNull(),
+  name: text().notNull(),
+  document: text().notNull(),
+  address: text().notNull(),
+  phone: text().notNull(),
+  email: text().notNull(),
+  guardian: text().notNull(),
+  item: text({ enum: ITEMS }).notNull(),
+  amount: real(),
+  description: text().notNull(),
+  detail: text().notNull(),
+  demand: text().notNull(),
+  response: text(),
+  answeredAt: integer({ mode: "timestamp" }),
+  createdAt,
 });
 
 // Ajustes del tatuador: una sola fila, validada con Zod al leer y al guardar

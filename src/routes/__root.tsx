@@ -1,6 +1,8 @@
 import { createRootRoute, HeadContent, Link, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { SITE_URL } from "@/lib/site";
+
 import styles from "@/styles.css?url";
 
 export const Route = createRootRoute({
@@ -10,6 +12,14 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#111111" },
       { title: "Inkyra, tatuajes en San Juan de Lurigancho" },
+      // La tarjeta que muestra WhatsApp al compartir cualquier enlace
+      { property: "og:site_name", content: "Inkyra" },
+      { property: "og:locale", content: "es_PE" },
+      { property: "og:type", content: "website" },
+      { property: "og:image", content: `${SITE_URL}/compartir.jpg` },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       { rel: "stylesheet", href: styles },

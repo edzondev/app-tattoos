@@ -4,6 +4,7 @@ export type IconName =
   | "arm"
   | "back"
   | "beer"
+  | "book"
   | "broken-link"
   | "brush"
   | "calendar"

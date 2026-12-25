@@ -24,6 +24,7 @@ export async function createRequest(input: RequestInput) {
       idea,
       zone,
       coverUp,
+      statusAt: new Date(),
       workId: await existingWork(workId),
       photoKey: photo && (await savePhoto("requests", photo)),
       ...(coverUp ? null : quote),

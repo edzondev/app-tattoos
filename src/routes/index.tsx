@@ -16,17 +16,34 @@ import {
   DetailField,
   SizeField,
 } from "@/features/requests/quote-fields";
+import { describeBusiness } from "@/features/settings/business";
 import { getPublicSettings } from "@/features/settings/settings.functions";
 import { WorkGallery } from "@/features/works/work-gallery";
 import { getWorks } from "@/features/works/work.functions";
+import { SITE_URL } from "@/lib/site";
+
+const TITLE = "Tatuajes en San Juan de Lurigancho con precio al instante | Inkyra";
+const DESCRIPTION =
+  "Elige el tamaño y el detalle de tu tatuaje y mira cuánto cuesta. El tatuador te confirma el precio y la fecha por WhatsApp. San Juan de Lurigancho, Lima.";
 
 export const Route = createFileRoute("/")({
-  // Los buscadores entran en la fase 6, con los trabajos y los textos legales
-  head: () => ({ meta: [{ name: "robots", content: "noindex" }] }),
   loader: async () => {
     const [settings, works] = await Promise.all([getPublicSettings(), getWorks()]);
     return { settings, works };
   },
+  head: ({ loaderData }) => ({
+    meta: [
+      { title: TITLE },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:url", content: SITE_URL },
+      ...(loaderData?.settings.listed
+        ? [{ "script:ld+json": describeBusiness(loaderData.settings) }]
+        : [{ name: "robots", content: "noindex" }]),
+    ],
+    links: [{ rel: "canonical", href: SITE_URL }],
+  }),
   component: Home,
 });
 

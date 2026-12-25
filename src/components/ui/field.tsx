@@ -47,3 +47,24 @@ export function Field({
     </div>
   );
 }
+
+export function AreaField({
+  label,
+  name,
+  errors = {},
+  ...props
+}: Omit<ComponentProps<"textarea">, "id" | "name" | "className"> & {
+  label: ReactNode;
+  name: string;
+  errors?: Errors;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <label htmlFor={name} className="font-bold">
+        {label}
+      </label>
+      <textarea {...fieldProps(name, errors)} rows={3} className={INPUT} {...props} />
+      <FieldError name={name} errors={errors} />
+    </div>
+  );
+}

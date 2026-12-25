@@ -28,6 +28,12 @@
     @apply bg-ink text-bone font-sans text-[17px] leading-normal antialiased;
   }
 
+  @media print {
+    body {
+      @apply text-ink bg-transparent;
+    }
+  }
+
   h1,
   h2 {
     @apply font-display leading-[1.1] uppercase;

@@ -4,10 +4,11 @@ import type { SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { booking, request } from "@/db/schema";
 import { freeSlots, suggestSlots } from "@/features/agenda/slots";
+import { countOpenComplaints } from "@/features/complaints/complaint.server";
 import { signToken } from "@/features/requests/link.server";
 import type { Status } from "@/features/requests/status";
 import { changeStatus } from "@/features/requests/transitions.server";
-import { canQuote } from "@/features/settings/settings.schema";
+import { canQuote, hasLegalData } from "@/features/settings/settings.schema";
 import { readSettings } from "@/features/settings/settings.server";
 import { SITE_URL } from "@/lib/site";
 
@@ -48,6 +49,8 @@ export async function readInbox() {
     now,
     artistName: settings.artistName,
     ready: canQuote(settings),
+    legalReady: hasLegalData(settings),
+    openComplaints: await countOpenComplaints(),
   };
 }
 

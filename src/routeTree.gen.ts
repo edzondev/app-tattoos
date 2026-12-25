@@ -12,12 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as CotizarRouteImport } from './routes/cotizar'
+import { Route as LibroDeReclamacionesRouteImport } from './routes/libro-de-reclamaciones'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacidadRouteImport } from './routes/privacidad'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAgendaRouteImport } from './routes/admin/agenda'
 import { Route as AdminAjustesRouteImport } from './routes/admin/ajustes'
 import { Route as AdminHistorialRouteImport } from './routes/admin/historial'
+import { Route as AdminReclamosRouteImport } from './routes/admin/reclamos'
 import { Route as AdminTrabajosRouteImport } from './routes/admin/trabajos'
 import { Route as STokenRouteImport } from './routes/s.$token'
 import { Route as TrabajosIdRouteImport } from './routes/trabajos.$id'
@@ -38,6 +40,11 @@ const AdminRouteRoute = AdminRouteRouteImport.update({
 const CotizarRoute = CotizarRouteImport.update({
   id: '/cotizar',
   path: '/cotizar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibroDeReclamacionesRoute = LibroDeReclamacionesRouteImport.update({
+  id: '/libro-de-reclamaciones',
+  path: '/libro-de-reclamaciones',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -68,6 +75,11 @@ const AdminAjustesRoute = AdminAjustesRouteImport.update({
 const AdminHistorialRoute = AdminHistorialRouteImport.update({
   id: '/historial',
   path: '/historial',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminReclamosRoute = AdminReclamosRouteImport.update({
+  id: '/reclamos',
+  path: '/reclamos',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminTrabajosRoute = AdminTrabajosRouteImport.update({
@@ -105,11 +117,13 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteRouteWithChildren
   '/cotizar': typeof CotizarRoute
+  '/libro-de-reclamaciones': typeof LibroDeReclamacionesRoute
   '/login': typeof LoginRoute
   '/privacidad': typeof PrivacidadRoute
   '/admin/agenda': typeof AdminAgendaRoute
   '/admin/ajustes': typeof AdminAjustesRoute
   '/admin/historial': typeof AdminHistorialRoute
+  '/admin/reclamos': typeof AdminReclamosRoute
   '/admin/trabajos': typeof AdminTrabajosRoute
   '/s/$token': typeof STokenRoute
   '/trabajos/$id': typeof TrabajosIdRoute
@@ -121,11 +135,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cotizar': typeof CotizarRoute
+  '/libro-de-reclamaciones': typeof LibroDeReclamacionesRoute
   '/login': typeof LoginRoute
   '/privacidad': typeof PrivacidadRoute
   '/admin/agenda': typeof AdminAgendaRoute
   '/admin/ajustes': typeof AdminAjustesRoute
   '/admin/historial': typeof AdminHistorialRoute
+  '/admin/reclamos': typeof AdminReclamosRoute
   '/admin/trabajos': typeof AdminTrabajosRoute
   '/s/$token': typeof STokenRoute
   '/trabajos/$id': typeof TrabajosIdRoute
@@ -139,11 +155,13 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteRouteWithChildren
   '/cotizar': typeof CotizarRoute
+  '/libro-de-reclamaciones': typeof LibroDeReclamacionesRoute
   '/login': typeof LoginRoute
   '/privacidad': typeof PrivacidadRoute
   '/admin/agenda': typeof AdminAgendaRoute
   '/admin/ajustes': typeof AdminAjustesRoute
   '/admin/historial': typeof AdminHistorialRoute
+  '/admin/reclamos': typeof AdminReclamosRoute
   '/admin/trabajos': typeof AdminTrabajosRoute
   '/s/$token': typeof STokenRoute
   '/trabajos/$id': typeof TrabajosIdRoute
@@ -158,11 +176,13 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/cotizar'
+    | '/libro-de-reclamaciones'
     | '/login'
     | '/privacidad'
     | '/admin/agenda'
     | '/admin/ajustes'
     | '/admin/historial'
+    | '/admin/reclamos'
     | '/admin/trabajos'
     | '/s/$token'
     | '/trabajos/$id'
@@ -174,11 +194,13 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/cotizar'
+    | '/libro-de-reclamaciones'
     | '/login'
     | '/privacidad'
     | '/admin/agenda'
     | '/admin/ajustes'
     | '/admin/historial'
+    | '/admin/reclamos'
     | '/admin/trabajos'
     | '/s/$token'
     | '/trabajos/$id'
@@ -191,11 +213,13 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/cotizar'
+    | '/libro-de-reclamaciones'
     | '/login'
     | '/privacidad'
     | '/admin/agenda'
     | '/admin/ajustes'
     | '/admin/historial'
+    | '/admin/reclamos'
     | '/admin/trabajos'
     | '/s/$token'
     | '/trabajos/$id'
@@ -209,6 +233,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   CotizarRoute: typeof CotizarRoute
+  LibroDeReclamacionesRoute: typeof LibroDeReclamacionesRoute
   LoginRoute: typeof LoginRoute
   PrivacidadRoute: typeof PrivacidadRoute
   STokenRoute: typeof STokenRoute
@@ -237,6 +262,13 @@ declare module '@tanstack/react-router' {
       path: '/cotizar'
       fullPath: '/cotizar'
       preLoaderRoute: typeof CotizarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/libro-de-reclamaciones': {
+      id: '/libro-de-reclamaciones'
+      path: '/libro-de-reclamaciones'
+      fullPath: '/libro-de-reclamaciones'
+      preLoaderRoute: typeof LibroDeReclamacionesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -279,6 +311,13 @@ declare module '@tanstack/react-router' {
       path: '/historial'
       fullPath: '/admin/historial'
       preLoaderRoute: typeof AdminHistorialRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/reclamos': {
+      id: '/admin/reclamos'
+      path: '/reclamos'
+      fullPath: '/admin/reclamos'
+      preLoaderRoute: typeof AdminReclamosRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/trabajos': {
@@ -330,6 +369,7 @@ interface AdminRouteRouteChildren {
   AdminAgendaRoute: typeof AdminAgendaRoute
   AdminAjustesRoute: typeof AdminAjustesRoute
   AdminHistorialRoute: typeof AdminHistorialRoute
+  AdminReclamosRoute: typeof AdminReclamosRoute
   AdminTrabajosRoute: typeof AdminTrabajosRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminFotosIdRoute: typeof AdminFotosIdRoute
@@ -340,6 +380,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminAgendaRoute: AdminAgendaRoute,
   AdminAjustesRoute: AdminAjustesRoute,
   AdminHistorialRoute: AdminHistorialRoute,
+  AdminReclamosRoute: AdminReclamosRoute,
   AdminTrabajosRoute: AdminTrabajosRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminFotosIdRoute: AdminFotosIdRoute,
@@ -354,6 +395,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRouteRoute: AdminRouteRouteWithChildren,
   CotizarRoute: CotizarRoute,
+  LibroDeReclamacionesRoute: LibroDeReclamacionesRoute,
   LoginRoute: LoginRoute,
   PrivacidadRoute: PrivacidadRoute,
   STokenRoute: STokenRoute,

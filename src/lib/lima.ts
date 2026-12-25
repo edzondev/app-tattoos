@@ -29,6 +29,17 @@ export const toDate = (day: string, hour: string) => new Date(`${day}T${hour}:00
 export const addDays = (day: string, amount: number) =>
   new Date(Date.parse(day) + amount * DAY_MS).toISOString().slice(0, 10);
 
+// Días hábiles sin restar feriados: la fecha sale igual o antes que la legal, nunca después
+export function addWorkdays(day: string, amount: number) {
+  let result = day;
+  for (let left = amount; left > 0;) {
+    result = addDays(result, 1);
+    const weekday = new Date(result).getUTCDay();
+    left -= weekday === 0 || weekday === 6 ? 0 : 1;
+  }
+  return result;
+}
+
 export const weekdayOf = (day: string) => new Date(day).getUTCDay();
 
 export function dayParts(day: string) {

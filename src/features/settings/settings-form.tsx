@@ -45,6 +45,10 @@ function readSettingsForm(form: HTMLFormElement) {
     artistName: text("artistName"),
     whatsapp: text("whatsapp"),
     address: text("address"),
+    legalName: text("legalName"),
+    ruc: text("ruc"),
+    legalAddress: text("legalAddress"),
+    email: text("email"),
   });
 }
 
@@ -198,6 +202,29 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           name="address"
           defaultValue={settings.address}
         />
+      </Card>
+
+      <Card tone="sand" className="lg:col-span-2">
+        <h2 className="text-[28px]">Datos legales</h2>
+        <p>
+          Todos los ven: van en la política de privacidad y en el Libro de Reclamaciones. Sin ellos
+          la web no sale en Google.
+        </p>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Field label="Nombre legal" name="legalName" defaultValue={settings.legalName} />
+          <Field label="RUC" name="ruc" inputMode="numeric" defaultValue={settings.ruc} />
+          <Field
+            label="Dirección que figura en el RUC"
+            name="legalAddress"
+            defaultValue={settings.legalAddress}
+          />
+          <Field
+            label="Correo para clientes"
+            name="email"
+            type="email"
+            defaultValue={settings.email}
+          />
+        </div>
       </Card>
 
       <div className="flex flex-col gap-3 lg:col-span-2">
