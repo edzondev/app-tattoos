@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 
 import { formatSize, formatSoles, ZONE_LABELS } from "@/features/requests/labels";
 
@@ -22,6 +23,8 @@ export const workAlt = ({ zone, cm }: Work) =>
   `Tatuaje en ${ZONE_LABELS[zone].toLowerCase()}, ${cm} cm`;
 
 export function WorkGallery({ works }: { works: Array<Work> }) {
+  // Solo la foto elegida viaja hasta el formulario
+  const [chosen, setChosen] = useState<number>();
   return (
     <section id="trabajos" className="scroll-mt-5 py-6">
       <h2 className="px-2 pb-5 text-[46px] md:text-7xl">Trabajos con su precio</h2>
@@ -32,15 +35,16 @@ export function WorkGallery({ works }: { works: Array<Work> }) {
               src={`/trabajos/${work.id}`}
               alt={workAlt(work)}
               loading="lazy"
-              className="rounded-card aspect-4/5 w-full object-cover"
+              className={`rounded-card bg-coal aspect-4/5 w-full object-cover ${work.id === chosen ? "[view-transition-name:photo]" : ""}`}
             />
             <p className="px-1.5 leading-snug">
               <WorkCaption work={work} />
             </p>
             <Link
               to="/cotizar"
+              onClick={() => setChosen(work.id)}
               search={{ trabajo: work.id, cm: work.cm, detail: work.detail }}
-              className="inline-flex min-h-[52px] items-center justify-center rounded-full border-2 px-3 text-center font-bold"
+              className="press hover:border-orange inline-flex min-h-[52px] items-center justify-center rounded-full border-2 px-3 text-center font-bold"
             >
               Quiero algo así
             </Link>

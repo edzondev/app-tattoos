@@ -14,7 +14,7 @@ import { Choice } from "./choice";
 import { ZONE_ICONS, ZONE_LABELS } from "./labels";
 import { ZONES } from "./price";
 import type { Pricing, Quote, Zone } from "./price";
-import { ColorField, describePrice, DetailField, SizeField } from "./quote-fields";
+import { ColorField, describePrice, DetailField, priceKey, SizeField } from "./quote-fields";
 import { submitRequest } from "./request.functions";
 import { requestSchema } from "./request.schema";
 import { SendFailure } from "./send-failure";
@@ -36,8 +36,15 @@ function PhotoField({
   return (
     <div className="flex flex-col items-start gap-2.5">
       {coverUp && <p className="font-bold">Foto del tatuaje que quieres tapar</p>}
-      {url && <img src={url} alt="La foto que elegiste" className="max-h-64 rounded-[20px]" />}
-      <label className="border-ink has-focus-visible:outline-ink relative inline-flex min-h-[52px] cursor-pointer items-center gap-2.5 rounded-full border-2 pr-[22px] pl-[18px] leading-tight font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-3">
+      {url && (
+        <img
+          src={url}
+          alt="La foto que elegiste"
+          key={url}
+          className="appear max-h-64 rounded-[20px]"
+        />
+      )}
+      <label className="press border-ink has-focus-visible:outline-ink relative inline-flex min-h-[52px] cursor-pointer items-center gap-2.5 rounded-full border-2 pr-[22px] pl-[18px] leading-tight font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-3">
         <input
           {...fieldProps("photo", errors)}
           type="file"
@@ -153,7 +160,7 @@ export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
               <img
                 src={`/trabajos/${work.id}`}
                 alt="El trabajo que elegiste"
-                className="size-24 rounded-[18px] object-cover"
+                className="size-24 rounded-[18px] object-cover [view-transition-name:photo]"
               />
               <p className="font-bold">Quieres algo como este trabajo. Cuéntanos qué cambiarías.</p>
             </div>
@@ -208,7 +215,7 @@ export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
         </Card>
 
         {!coverUp && (
-          <div className="grid gap-2.5 md:grid-cols-2 md:gap-4">
+          <div className="appear grid gap-2.5 md:grid-cols-2 md:gap-4">
             <Card tone="blue">
               <SizeField quote={quote} onChange={setQuote} />
             </Card>
@@ -223,7 +230,10 @@ export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
       <div className="rounded-card overflow-clip md:rounded-[28px] lg:sticky lg:top-4 lg:w-[400px]">
         <div aria-live="polite" className="bg-orange text-ink hidden px-8 pt-7 pb-6 lg:block">
           <p className="text-lg font-semibold">{coverUp ? "Precio" : "Rango estimado"}</p>
-          <p className="font-display text-[76px] leading-[1.1] whitespace-nowrap uppercase">
+          <p
+            key={priceKey(quote)}
+            className="appear font-display text-[76px] leading-[1.1] whitespace-nowrap uppercase"
+          >
             {price}
           </p>
           <p>{note}</p>
@@ -297,7 +307,10 @@ export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
           <span className="text-ash block text-[15px]">
             {coverUp ? "Precio" : "Rango estimado"}
           </span>
-          <span className="font-display text-[32px] leading-[1.1] whitespace-nowrap uppercase">
+          <span
+            key={priceKey(quote)}
+            className="appear font-display block text-[32px] leading-[1.1] whitespace-nowrap uppercase"
+          >
             {price}
           </span>
         </p>

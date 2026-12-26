@@ -12,7 +12,7 @@ const TONES = {
 type Tone = keyof typeof TONES;
 
 const buttonClass = (tone: Tone, className: string) =>
-  `font-display ${TONES[tone].text} relative inline-flex min-h-[68px] cursor-pointer items-center justify-center px-11 pt-1.5 pb-2 text-center text-2xl leading-tight uppercase transition-transform hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none ${className}`;
+  `press group font-display ${TONES[tone].text} relative inline-flex min-h-[68px] cursor-pointer items-center justify-center px-11 pt-1.5 pb-2 text-center text-2xl leading-tight uppercase motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 disabled:cursor-wait ${className}`;
 
 function Stroke({ className }: { className: string }) {
   return (
@@ -37,7 +37,9 @@ function Stroke({ className }: { className: string }) {
 export function BrushButton({ children, className = "", ...props }: ComponentProps<"button">) {
   return (
     <button type="button" className={buttonClass("orange", className)} {...props}>
-      <Stroke className={`${TONES.orange.stroke} inset-0 size-full`} />
+      <Stroke
+        className={`${TONES.orange.stroke} group-disabled:animate-working inset-0 size-full motion-reduce:group-disabled:animate-none motion-reduce:group-disabled:opacity-70`}
+      />
       <span className="relative">{children}</span>
     </button>
   );
@@ -60,11 +62,11 @@ function BrushAnchor({
 // La misma pincelada cuando lleva a otra página
 export const BrushLink = createLink(BrushAnchor);
 
-// Palabras de un titular resaltadas con la pincelada
+// Palabras de un titular resaltadas con la pincelada, que se pinta al llegar. El texto ya se lee antes
 export function Marked({ children }: { children: ReactNode }) {
   return (
     <span className="relative inline-block whitespace-nowrap">
-      <Stroke className="text-orange top-[0.03em] -left-[0.16em] h-[1em] w-[calc(100%+0.36em)]" />
+      <Stroke className="text-orange animate-paint top-[0.03em] -left-[0.16em] h-[1em] w-[calc(100%+0.36em)] [animation-delay:250ms]" />
       <span className="relative">{children}</span>
     </span>
   );

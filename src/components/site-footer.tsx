@@ -11,7 +11,7 @@ export function SiteFooter() {
       <div className="flex flex-col gap-3 pb-3">
         <Link
           to="/libro-de-reclamaciones"
-          className="border-edge flex min-h-[60px] items-center gap-3 rounded-2xl border-2 px-4 font-bold"
+          className="press border-edge hover:border-ash flex min-h-[60px] items-center gap-3 rounded-2xl border-2 px-4 font-bold"
         >
           <Icon name="book" className="text-orange size-9" />
           Libro de Reclamaciones

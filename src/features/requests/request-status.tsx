@@ -21,6 +21,9 @@ import type { ClientRequest } from "./request.server";
 
 type Props = { request: ClientRequest; token: string };
 
+// Lo nuevo sale arriba y el botón está abajo: sin esto, quien lo tocó no ve qué cambió
+const showResult = (done: boolean) => done && scrollTo({ top: 0 });
+
 const STEPS = ["Enviada", "Cotizada", "Adelanto", "Cita"];
 
 function Track({ step }: { step: number }) {
@@ -33,8 +36,13 @@ function Track({ step }: { step: number }) {
           className={`flex flex-col gap-2 ${index <= step ? "font-bold" : ""}`}
         >
           <span
-            className={`border-ink h-3 rounded-full border-2 ${index <= step ? "bg-ink" : ""}`}
-          />
+            className={`border-ink h-3 overflow-hidden rounded-full border-2 ${index < step ? "bg-ink" : ""}`}
+          >
+            {/* El paso recién alcanzado se llena al abrir la página */}
+            {index === step && (
+              <span className="bg-ink animate-paint block h-full [animation-delay:250ms]" />
+            )}
+          </span>
           {label}
         </li>
       ))}
@@ -95,7 +103,7 @@ function Notice({
   return (
     <Card tone={tone} className="md:p-10">
       {step !== undefined && <Track step={step} />}
-      <Icon name={icon} className="my-3 size-[130px]" />
+      <Icon name={icon} className="animate-settle my-3 size-[130px]" />
       <h1 className="text-[52px] leading-[1.08] md:text-7xl">{title}</h1>
       <div className="flex max-w-xl flex-col items-start gap-4 text-lg">{children}</div>
     </Card>
@@ -120,7 +128,7 @@ function Received({ request, token }: Props) {
           alt="Serpiente en tinta negra sobre un sol naranja"
           width={800}
           height={800}
-          className="mx-auto -mb-10 w-[340px] max-w-full md:absolute md:-right-20 md:-bottom-8 md:mb-0 md:w-[420px]"
+          className="animate-settle mx-auto -mb-10 w-[340px] max-w-full md:absolute md:-right-20 md:-bottom-8 md:mb-0 md:w-[420px]"
         />
       </Card>
       <Sent request={request} token={token} />
@@ -144,7 +152,7 @@ function DateChoice({
     <label
       className={`has-focus-visible:outline-ink relative flex flex-col items-center gap-0.5 overflow-hidden rounded-[20px] border-2 pb-3.5 text-center has-focus-visible:outline-3 has-focus-visible:outline-offset-3 ${
         free
-          ? "border-ink has-checked:bg-ink has-checked:text-bone cursor-pointer bg-[#fffdf7]"
+          ? "press border-ink has-checked:bg-ink has-checked:text-bone cursor-pointer bg-[#fffdf7]"
           : "border-mute bg-sand text-mute border-dashed"
       }`}
     >
@@ -158,7 +166,7 @@ function DateChoice({
         className="peer sr-only"
       />
       <span
-        className={`w-full py-1.5 font-bold capitalize ${free ? "border-ink bg-sand peer-checked:bg-orange text-ink border-b-2" : ""}`}
+        className={`w-full py-1.5 font-bold capitalize ${free ? "border-ink bg-sand peer-checked:bg-orange text-ink border-b-2 transition-colors" : ""}`}
       >
         {weekday.slice(0, 3)}
       </span>
@@ -183,9 +191,14 @@ function CopyNumber({ number }: { number: string }) {
       onClick={async () => {
         await navigator.clipboard.writeText(number);
         setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
       }}
     >
-      <span aria-live="polite">{copied ? "Número copiado" : "Copiar número"}</span>
+      <span aria-live="polite">
+        <span key={String(copied)} className="appear block">
+          {copied ? "Número copiado" : "Copiar número"}
+        </span>
+      </span>
     </Button>
   );
 }
@@ -203,14 +216,16 @@ function Quoted({ request, token }: Props) {
   const total = price ?? 0;
   const advance = deposit ?? 0;
 
-  const claim = () =>
-    run(async () => {
+  const claim = async () => {
+    const done = await run(async () => {
       if (!selected) {
         return;
       }
       const claimed = await claimRequest({ data: { token, date: selected.date } });
       setLost(claimed ? undefined : selected.date);
     });
+    showResult(done);
+  };
 
   return (
     <>
@@ -313,7 +328,7 @@ function Expired({ request, token }: Props) {
   const { run, busy, failed } = useAction();
   const { expired, expiresAt, price } = request;
 
-  const ask = () => run(() => requestNewDates({ data: token }));
+  const ask = async () => showResult(await run(() => requestNewDates({ data: token })));
 
   return (
     <>
