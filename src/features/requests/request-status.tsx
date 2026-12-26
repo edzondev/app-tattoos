@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Facts } from "@/components/ui/facts";
 import { Icon } from "@/components/ui/icon";
 import type { IconName } from "@/components/ui/icon";
-import { SketchCard } from "@/features/sketches/sketch-card";
+import { SketchImage } from "@/features/sketches/sketch-image";
 import { dayParts, formatDateTime, formatDay, formatShortDay, formatTime, toDay } from "@/lib/lima";
 import { useAction } from "@/lib/use-action";
 import { whatsappUrl } from "@/lib/whatsapp";
@@ -66,15 +66,18 @@ function StudioWhatsapp({
   );
 }
 
-function Sent({ request, token }: Props) {
+function Sent({ request }: { request: ClientRequest }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2.5 md:gap-4">
-      <SketchCard request={request} token={token} />
-      <Card>
-        <h2 className="text-[28px] md:text-[34px]">Lo que nos mandaste</h2>
-        <Facts facts={[["Idea", request.idea], ...describeRequest(request)]} />
-      </Card>
-    </div>
+    <Card>
+      <h2 className="text-[28px] md:text-[34px]">Lo que nos mandaste</h2>
+      {request.sketch && (
+        <>
+          <SketchImage token={request.sketch} />
+          <p>Boceto hecho con IA. El diseño que te tatúan lo prepara el tatuador.</p>
+        </>
+      )}
+      <Facts facts={[["Idea", request.idea], ...describeRequest(request)]} />
+    </Card>
   );
 }
 
@@ -102,7 +105,7 @@ function Notice({
   );
 }
 
-function Received({ request, token }: Props) {
+function Received({ request }: { request: ClientRequest }) {
   return (
     <>
       <Card className="overflow-hidden md:gap-7 md:p-10 lg:min-h-[720px]">
@@ -123,7 +126,7 @@ function Received({ request, token }: Props) {
           className="mx-auto -mb-10 w-[340px] max-w-full md:absolute md:-right-20 md:-bottom-8 md:mb-0 md:w-[420px]"
         />
       </Card>
-      <Sent request={request} token={token} />
+      <Sent request={request} />
     </>
   );
 }
@@ -256,7 +259,7 @@ function Quoted({ request, token }: Props) {
           </p>
         </Card>
         <div className="max-lg:hidden">
-          <Sent request={request} token={token} />
+          <Sent request={request} />
         </div>
       </div>
       <div className="flex flex-col gap-2.5 md:gap-4">
@@ -333,7 +336,7 @@ function Expired({ request, token }: Props) {
           Pedir fechas nuevas
         </BrushButton>
       </Notice>
-      <Sent request={request} token={token} />
+      <Sent request={request} />
     </>
   );
 }
@@ -468,7 +471,7 @@ function Booked({ request }: { request: ClientRequest }) {
   );
 }
 
-function Done({ request, token }: Props) {
+function Done({ request }: { request: ClientRequest }) {
   return (
     <>
       <Notice icon="heart" step={3} title={`Gracias, ${firstName(request.name)}`}>
@@ -487,12 +490,12 @@ function Done({ request, token }: Props) {
           text="Tengo una duda sobre mi tatuaje."
         />
       </Notice>
-      <Sent request={request} token={token} />
+      <Sent request={request} />
     </>
   );
 }
 
-function Closed({ request, token }: Props) {
+function Closed({ request }: { request: ClientRequest }) {
   const neverQuoted = request.price === null;
   return (
     <>
@@ -508,7 +511,7 @@ function Closed({ request, token }: Props) {
         <ButtonLink to="/cotizar">Mandar otra idea</ButtonLink>
         <StudioWhatsapp request={request} kind="line" text="Tengo una duda sobre mi solicitud." />
       </Notice>
-      <Sent request={request} token={token} />
+      <Sent request={request} />
     </>
   );
 }
@@ -516,7 +519,7 @@ function Closed({ request, token }: Props) {
 export function RequestStatus({ request, token }: Props) {
   switch (request.status) {
     case "new":
-      return <Received request={request} token={token} />;
+      return <Received request={request} />;
     case "quoted":
       return request.expired || !request.dates.some(({ free }) => free) ? (
         <Expired request={request} token={token} />
@@ -528,8 +531,8 @@ export function RequestStatus({ request, token }: Props) {
     case "booked":
       return <Booked request={request} />;
     case "done":
-      return <Done request={request} token={token} />;
+      return <Done request={request} />;
     case "closed":
-      return <Closed request={request} token={token} />;
+      return <Closed request={request} />;
   }
 }

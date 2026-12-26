@@ -21,12 +21,12 @@ import { Route as AdminAjustesRouteImport } from './routes/admin/ajustes'
 import { Route as AdminHistorialRouteImport } from './routes/admin/historial'
 import { Route as AdminReclamosRouteImport } from './routes/admin/reclamos'
 import { Route as AdminTrabajosRouteImport } from './routes/admin/trabajos'
+import { Route as BocetosTokenRouteImport } from './routes/bocetos.$token'
 import { Route as STokenRouteImport } from './routes/s.$token'
 import { Route as TrabajosIdRouteImport } from './routes/trabajos.$id'
 import { Route as AdminFotosIdRouteImport } from './routes/admin/fotos.$id'
 import { Route as AdminSolicitudesIdRouteImport } from './routes/admin/solicitudes.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
-import { Route as STokenBocetosIdRouteImport } from './routes/s.$token_.bocetos.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +88,11 @@ const AdminTrabajosRoute = AdminTrabajosRouteImport.update({
   path: '/trabajos',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const BocetosTokenRoute = BocetosTokenRouteImport.update({
+  id: '/bocetos/$token',
+  path: '/bocetos/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const STokenRoute = STokenRouteImport.update({
   id: '/s/$token',
   path: '/s/$token',
@@ -113,11 +118,6 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const STokenBocetosIdRoute = STokenBocetosIdRouteImport.update({
-  id: '/s/$token_/bocetos/$id',
-  path: '/s/$token/bocetos/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -131,13 +131,13 @@ export interface FileRoutesByFullPath {
   '/admin/historial': typeof AdminHistorialRoute
   '/admin/reclamos': typeof AdminReclamosRoute
   '/admin/trabajos': typeof AdminTrabajosRoute
+  '/bocetos/$token': typeof BocetosTokenRoute
   '/s/$token': typeof STokenRoute
   '/trabajos/$id': typeof TrabajosIdRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/fotos/$id': typeof AdminFotosIdRoute
   '/admin/solicitudes/$id': typeof AdminSolicitudesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/s/$token/bocetos/$id': typeof STokenBocetosIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -150,13 +150,13 @@ export interface FileRoutesByTo {
   '/admin/historial': typeof AdminHistorialRoute
   '/admin/reclamos': typeof AdminReclamosRoute
   '/admin/trabajos': typeof AdminTrabajosRoute
+  '/bocetos/$token': typeof BocetosTokenRoute
   '/s/$token': typeof STokenRoute
   '/trabajos/$id': typeof TrabajosIdRoute
   '/admin': typeof AdminIndexRoute
   '/admin/fotos/$id': typeof AdminFotosIdRoute
   '/admin/solicitudes/$id': typeof AdminSolicitudesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/s/$token/bocetos/$id': typeof STokenBocetosIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -171,13 +171,13 @@ export interface FileRoutesById {
   '/admin/historial': typeof AdminHistorialRoute
   '/admin/reclamos': typeof AdminReclamosRoute
   '/admin/trabajos': typeof AdminTrabajosRoute
+  '/bocetos/$token': typeof BocetosTokenRoute
   '/s/$token': typeof STokenRoute
   '/trabajos/$id': typeof TrabajosIdRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/fotos/$id': typeof AdminFotosIdRoute
   '/admin/solicitudes/$id': typeof AdminSolicitudesIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/s/$token_/bocetos/$id': typeof STokenBocetosIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -193,13 +193,13 @@ export interface FileRouteTypes {
     | '/admin/historial'
     | '/admin/reclamos'
     | '/admin/trabajos'
+    | '/bocetos/$token'
     | '/s/$token'
     | '/trabajos/$id'
     | '/admin/'
     | '/admin/fotos/$id'
     | '/admin/solicitudes/$id'
     | '/api/auth/$'
-    | '/s/$token/bocetos/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -212,13 +212,13 @@ export interface FileRouteTypes {
     | '/admin/historial'
     | '/admin/reclamos'
     | '/admin/trabajos'
+    | '/bocetos/$token'
     | '/s/$token'
     | '/trabajos/$id'
     | '/admin'
     | '/admin/fotos/$id'
     | '/admin/solicitudes/$id'
     | '/api/auth/$'
-    | '/s/$token/bocetos/$id'
   id:
     | '__root__'
     | '/'
@@ -232,13 +232,13 @@ export interface FileRouteTypes {
     | '/admin/historial'
     | '/admin/reclamos'
     | '/admin/trabajos'
+    | '/bocetos/$token'
     | '/s/$token'
     | '/trabajos/$id'
     | '/admin/'
     | '/admin/fotos/$id'
     | '/admin/solicitudes/$id'
     | '/api/auth/$'
-    | '/s/$token_/bocetos/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -248,10 +248,10 @@ export interface RootRouteChildren {
   LibroDeReclamacionesRoute: typeof LibroDeReclamacionesRoute
   LoginRoute: typeof LoginRoute
   PrivacidadRoute: typeof PrivacidadRoute
+  BocetosTokenRoute: typeof BocetosTokenRoute
   STokenRoute: typeof STokenRoute
   TrabajosIdRoute: typeof TrabajosIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
-  STokenBocetosIdRoute: typeof STokenBocetosIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -340,6 +340,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTrabajosRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/bocetos/$token': {
+      id: '/bocetos/$token'
+      path: '/bocetos/$token'
+      fullPath: '/bocetos/$token'
+      preLoaderRoute: typeof BocetosTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/s/$token': {
       id: '/s/$token'
       path: '/s/$token'
@@ -373,13 +380,6 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/s/$token_/bocetos/$id': {
-      id: '/s/$token_/bocetos/$id'
-      path: '/s/$token/bocetos/$id'
-      fullPath: '/s/$token/bocetos/$id'
-      preLoaderRoute: typeof STokenBocetosIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -418,10 +418,10 @@ const rootRouteChildren: RootRouteChildren = {
   LibroDeReclamacionesRoute: LibroDeReclamacionesRoute,
   LoginRoute: LoginRoute,
   PrivacidadRoute: PrivacidadRoute,
+  BocetosTokenRoute: BocetosTokenRoute,
   STokenRoute: STokenRoute,
   TrabajosIdRoute: TrabajosIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
-  STokenBocetosIdRoute: STokenBocetosIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

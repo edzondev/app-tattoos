@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, lt, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 
 import { db } from "@/db";
 import { complaint, request, sketch } from "@/db/schema";
@@ -10,6 +10,8 @@ import { formatTime, toDay } from "@/lib/lima";
 
 const DAY_MS = 86_400_000;
 const KEEP_DAYS = 90;
+// Los que nadie envió. Más de un mes: hasta entonces cuentan para el tope mensual
+const UNSENT_SKETCH_DAYS = 32;
 // También es lo que la ley pide conservar el Libro de Reclamaciones
 const RECORD_YEARS = 2;
 // D1 acepta 100 valores por consulta. Lo que sobre sale al día siguiente
@@ -22,6 +24,7 @@ const keysOf = (rows: Array<{ photoKey: string | null }>) =>
 // Lo prometido en la política de privacidad: fotos y bocetos borrados a los 90 días del cierre
 export async function deleteOldPhotos() {
   const limit = new Date(Date.now() - KEEP_DAYS * DAY_MS);
+  const unsentLimit = new Date(Date.now() - UNSENT_SKETCH_DAYS * DAY_MS);
   const isOver = or(
     and(inArray(request.status, ["done", "closed"]), lt(request.statusAt, limit)),
     and(eq(request.status, "quoted"), lt(request.expiresAt, limit)),
@@ -34,8 +37,8 @@ export async function deleteOldPhotos() {
   const sketches = await db
     .select({ id: sketch.id, photoKey: sketch.photoKey })
     .from(sketch)
-    .innerJoin(request, eq(sketch.requestId, request.id))
-    .where(isOver)
+    .leftJoin(request, eq(sketch.requestId, request.id))
+    .where(or(isOver, and(isNull(sketch.requestId), lt(sketch.createdAt, unsentLimit))))
     .limit(BATCH);
 
   await deletePhotos(keysOf([...photos, ...sketches]));

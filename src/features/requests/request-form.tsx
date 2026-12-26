@@ -9,6 +9,7 @@ import { AreaField, FieldError, fieldProps, INPUT } from "@/components/ui/field"
 import type { Errors } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { shrinkPhoto } from "@/features/photos/shrink-photo";
+import { SketchField } from "@/features/sketches/sketch-field";
 
 import { Choice } from "./choice";
 import { ZONE_ICONS, ZONE_LABELS } from "./labels";
@@ -59,11 +60,12 @@ function PhotoField({
 type RequestFormProps = {
   initialQuote: Quote;
   pricing: Pricing;
+  sketchesLeft: number;
   // El trabajo de la portada que tocó: "Quiero algo así"
   work: { id: number; zone: Zone } | null;
 };
 
-export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
+export function RequestForm({ initialQuote, pricing, sketchesLeft, work }: RequestFormProps) {
   const navigate = useNavigate();
   const [quote, setQuote] = useState(initialQuote);
   const [coverUp, setCoverUp] = useState(false);
@@ -82,6 +84,11 @@ export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
       data.set("photo", photo.file);
     }
     return { data, result: requestSchema.safeParse(Object.fromEntries(data)) };
+  }
+
+  function showErrors(form: HTMLFormElement, error: z.ZodError) {
+    setErrors(z.flattenError(error).fieldErrors);
+    form.querySelector<HTMLElement>(`[name="${String(error.issues[0]?.path[0])}"]`)?.focus();
   }
 
   async function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
@@ -109,11 +116,8 @@ export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
     const form = event.currentTarget;
     const { data, result } = readForm(form);
     if (!result.success) {
-      const { fieldErrors } = z.flattenError(result.error);
-      setErrors(fieldErrors);
+      showErrors(form, result.error);
       setStatus("idle");
-      const [first] = result.error.issues;
-      form.querySelector<HTMLElement>(`[name="${String(first?.path[0])}"]`)?.focus();
       return;
     }
     if (!result.data["cf-turnstile-response"]) {
@@ -140,7 +144,8 @@ export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
         // Tras un intento fallido, cada aviso se quita en cuanto se corrige
         if (Object.keys(errors).length > 0) {
           const { result } = readForm(event.currentTarget);
-          setErrors(result.success ? {} : z.flattenError(result.error).fieldErrors);
+          const wrong: Errors = result.success ? {} : z.flattenError(result.error).fieldErrors;
+          setErrors(Object.fromEntries(Object.entries(wrong).filter(([name]) => errors[name])));
         }
       }}
       className="flex flex-col gap-2.5 md:gap-4 lg:flex-row lg:items-start"
@@ -218,6 +223,7 @@ export function RequestForm({ initialQuote, pricing, work }: RequestFormProps) {
             </Card>
           </div>
         )}
+        {!coverUp && <SketchField initialLeft={sketchesLeft} onInvalid={showErrors} />}
       </div>
 
       <div className="rounded-card overflow-clip md:rounded-[28px] lg:sticky lg:top-4 lg:w-[400px]">

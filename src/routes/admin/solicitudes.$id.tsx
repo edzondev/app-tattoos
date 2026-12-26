@@ -12,7 +12,7 @@ import { helloMessage, movedMessage } from "@/features/cases/messages";
 import { QuoteForm, SlotSelect } from "@/features/cases/quote-form";
 import { useCaseAction, useSaveThenWrite } from "@/features/cases/use-case-action";
 import { describeRequest, firstName, formatCode, formatSoles } from "@/features/requests/labels";
-import { SketchImages } from "@/features/sketches/sketch-images";
+import { SketchImage } from "@/features/sketches/sketch-image";
 import { formatAgo, formatDateTime } from "@/lib/lima";
 import { whatsappUrl } from "@/lib/whatsapp";
 
@@ -60,12 +60,6 @@ function CasePage() {
                 ...(deposit === null ? [] : [["Adelanto", formatSoles(deposit)] satisfies Fact]),
               ]}
             />
-            {row.sketches.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <p className="font-bold">Pidió un boceto con IA. Es solo para conversar la idea</p>
-                <SketchImages path={new URL(row.link).pathname} sketches={row.sketches} />
-              </div>
-            )}
             <ButtonAnchor
               kind="line"
               href={whatsappUrl(row.whatsapp, helloMessage(row, row.artistName))}
@@ -93,9 +87,15 @@ function CasePage() {
 
 type Fact = [string, string];
 
-function Pictures({ row: { id, name, hasPhoto, coverUp, workId } }: { row: CaseDetail }) {
+function Pictures({ row: { id, name, sketch, hasPhoto, coverUp, workId } }: { row: CaseDetail }) {
   return (
     <>
+      {sketch && (
+        <>
+          <SketchImage token={sketch} />
+          <p className="font-bold">Así imagina su idea. Lo dibujó una IA</p>
+        </>
+      )}
       {hasPhoto && (
         <a href={`/admin/fotos/${id}`} target="_blank" rel="noreferrer">
           <img

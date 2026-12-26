@@ -137,16 +137,14 @@ export const request = sqliteTable("request", {
   createdAt,
 });
 
-// Bocetos hechos con IA. La fila se crea antes de dibujar: así cuenta para los topes
-
+// Bocetos hechos con IA. La fila se crea antes de dibujar: así cada intento cuenta para los topes
 export const sketch = sqliteTable(
   "sketch",
   {
     id: integer().primaryKey({ autoIncrement: true }),
-    requestId: integer()
-      .notNull()
-      .references(() => request.id, { onDelete: "cascade" }),
-    // Vacío mientras se dibuja
+    // Vacío hasta que la persona envía su solicitud con este boceto
+    requestId: integer().references(() => request.id, { onDelete: "cascade" }),
+    // Vacío mientras se dibuja o si falló
     photoKey: text(),
     createdAt,
   },

@@ -13,12 +13,17 @@ const importKey = () =>
 
 // El enlace es el id firmado: quien no tiene la firma no puede adivinar el de otra persona,
 // y se puede volver a armar cuando haga falta sin guardarlo en la base
-export async function signToken(id: number) {
-  const signature = await crypto.subtle.sign("HMAC", await importKey(), encoder.encode(String(id)));
+// `scope` separa los enlaces de cada cosa: el boceto 5 no abre la solicitud 5
+export async function signToken(id: number, scope = "") {
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    await importKey(),
+    encoder.encode(`${scope}${id}`),
+  );
   return `${id}-${new Uint8Array(signature).toBase64({ alphabet: "base64url", omitPadding: true })}`;
 }
 
-export async function verifyToken(token: string) {
+export async function verifyToken(token: string, scope = "") {
   const [, id, signature] = /^(\d{1,15})-([\w-]{43})$/.exec(token) ?? [];
   if (!id || !signature) {
     return null;
@@ -27,7 +32,7 @@ export async function verifyToken(token: string) {
     "HMAC",
     await importKey(),
     Uint8Array.fromBase64(signature, { alphabet: "base64url" }),
-    encoder.encode(id),
+    encoder.encode(`${scope}${id}`),
   );
   return valid ? Number(id) : null;
 }

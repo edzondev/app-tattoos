@@ -13,6 +13,7 @@ import {
   ZONE_ICONS,
   ZONE_LABELS,
 } from "@/features/requests/labels";
+import { sketchUrl } from "@/features/sketches/sketch-image";
 import { formatAgo, formatDateTime, formatDay, formatTime, toDay } from "@/lib/lima";
 import { whatsappUrl } from "@/lib/whatsapp";
 
@@ -29,8 +30,11 @@ const rangeOf = (row: Case) => describeRequest(row).at(-1)?.[1];
 const placeOf = ({ zone, cm, coverUp }: Case) =>
   [ZONE_LABELS[zone], cm && formatSize(cm), coverUp && "cover-up"].filter(Boolean).join(", ");
 
-function Thumb({ row: { id, zone, hasPhoto, workId } }: { row: Case }) {
-  const photo = hasPhoto ? `/admin/fotos/${id}` : workId && `/trabajos/${workId}`;
+function Thumb({ row: { id, zone, sketch, hasPhoto, workId } }: { row: Case }) {
+  const photo =
+    (sketch && sketchUrl(sketch)) ||
+    (hasPhoto && `/admin/fotos/${id}`) ||
+    (workId && `/trabajos/${workId}`);
   return photo ? (
     <img src={photo} alt="" className="size-[84px] shrink-0 rounded-[18px] object-cover" />
   ) : (

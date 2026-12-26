@@ -4,12 +4,11 @@ import { waitUntil } from "cloudflare:workers";
 import { z } from "zod";
 
 import { notify } from "@/features/push/notify.server";
-import { createSketch } from "@/features/sketches/sketch.server";
 import { formatDateTime } from "@/lib/lima";
 
 import { formatSoles, ZONE_LABELS } from "./labels";
-import { ideaSchema, requestSchema } from "./request.schema";
-import { askNewDates, claimDeposit, createRequest, findRequest, findRow } from "./request.server";
+import { requestSchema } from "./request.schema";
+import { askNewDates, claimDeposit, createRequest, findRequest } from "./request.server";
 import { isHuman } from "./turnstile.server";
 
 // Pública. Devuelve el enlace privado de la solicitud
@@ -60,18 +59,4 @@ export const requestNewDates = createServerFn({ method: "POST" })
     waitUntil(
       notify({ title: `${name} pide fechas nuevas`, body: "Entra a cotizar.", url: "/admin" }),
     );
-  });
-
-// Pública. El tope por solicitud y por día está en `createSketch`
-export const requestSketch = createServerFn({ method: "POST" })
-  .validator(z.object({ token: z.string(), idea: ideaSchema }))
-  .handler(async ({ data: { token, idea } }) => {
-    const row = await findRow(token);
-    if (!row) {
-      throw new Error("Enlace inválido");
-    }
-    const drawing = createSketch(row, idea);
-    // Si cierra la página, el boceto se termina igual y lo encuentra al volver
-    waitUntil(drawing.catch(() => null));
-    await drawing;
   });

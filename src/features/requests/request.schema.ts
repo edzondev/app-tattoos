@@ -13,21 +13,27 @@ export const quoteSearchSchema = z.object({
   trabajo: z.number().int().positive().optional().catch(undefined),
 });
 
-export const ideaSchema = z
-  .string()
-  .trim()
-  .min(3, "Cuéntanos qué te quieres tatuar.")
-  .max(600, "Resúmelo un poco: máximo 600 letras.");
+// Mismos esquemas en el celular, para avisar al instante, y en el servidor, que es el que manda
 
-// Mismo esquema en el celular, para avisar al instante, y en el servidor, que es el que manda
-export const requestSchema = z
-  .object({
-    idea: ideaSchema,
+// Lo único que sale hacia la IA
+export const sketchSchema = z.object({
+  idea: z
+    .string()
+    .trim()
+    .min(3, "Cuéntanos qué te quieres tatuar.")
+    .max(600, "Resúmelo un poco: máximo 600 letras."),
+  cm: z.coerce.number().int().min(MIN_CM).max(OVER_MAX_CM).default(DEFAULT_QUOTE.cm),
+  detail: z.enum(DETAILS).default(DEFAULT_QUOTE.detail),
+  color: z.stringbool().default(DEFAULT_QUOTE.color),
+  "cf-turnstile-response": z.string().default(""),
+});
+
+export type SketchInput = z.infer<typeof sketchSchema>;
+
+export const requestSchema = sketchSchema
+  .extend({
     zone: z.enum(ZONES, "Elige en qué parte."),
     coverUp: z.stringbool().default(false),
-    cm: z.coerce.number().int().min(MIN_CM).max(OVER_MAX_CM).default(DEFAULT_QUOTE.cm),
-    detail: z.enum(DETAILS).default(DEFAULT_QUOTE.detail),
-    color: z.stringbool().default(DEFAULT_QUOTE.color),
     name: z.string().trim().min(2, "Escribe tu nombre.").max(60, "Escribe un nombre más corto."),
     whatsapp: z
       .string()
@@ -36,7 +42,8 @@ export const requestSchema = z
     consent: z.literal("true", "Falta tu permiso para guardar tus datos."),
     photo: photoSchema.optional(),
     workId: z.coerce.number().int().positive().optional(),
-    "cf-turnstile-response": z.string().default(""),
+    // El boceto que eligió mandar. Vacío si no quiso ninguno
+    sketch: z.string().default(""),
   })
   .refine(({ coverUp, photo }) => !coverUp || photo, {
     path: ["photo"],

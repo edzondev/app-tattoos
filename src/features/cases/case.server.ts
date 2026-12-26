@@ -10,7 +10,7 @@ import type { Status } from "@/features/requests/status";
 import { changeStatus } from "@/features/requests/transitions.server";
 import { canQuote, hasLegalData } from "@/features/settings/settings.schema";
 import { readSettings } from "@/features/settings/settings.server";
-import { listSketches } from "@/features/sketches/sketch.server";
+import { lastSketchId, signSketch } from "@/features/sketches/sketch.server";
 import { SITE_URL } from "@/lib/site";
 
 import type { CaseAction } from "./case.schema";
@@ -22,16 +22,22 @@ const HISTORY_SIZE = 100;
 async function selectCases(where: SQL | undefined, limit = 500) {
   const { photoKey: _photoKey, ...columns } = getTableColumns(request);
   const rows = await db
-    .select({ ...columns, photoKey: request.photoKey, startsAt: booking.startsAt })
+    .select({
+      ...columns,
+      photoKey: request.photoKey,
+      startsAt: booking.startsAt,
+      sketchId: lastSketchId,
+    })
     .from(request)
     .leftJoin(booking, eq(booking.requestId, request.id))
     .where(where)
     .orderBy(desc(request.statusAt))
     .limit(limit);
   return Promise.all(
-    rows.map(async ({ photoKey, ...row }) => ({
+    rows.map(async ({ photoKey, sketchId, ...row }) => ({
       ...row,
       hasPhoto: photoKey !== null,
+      sketch: sketchId && (await signSketch(sketchId)),
       link: `${SITE_URL}/s/${await signToken(row.id)}`,
     })),
   );
@@ -84,7 +90,6 @@ export async function readCase(id: number) {
   const { depositPercent, depositMin, artistName } = settings;
   return {
     ...found,
-    sketches: await listSketches(id),
     now: new Date(),
     slots,
     suggestedDates: suggestSlots(slots),

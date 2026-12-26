@@ -1,187 +1,213 @@
 import { env, exports } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
 import { request, sketch } from "@/db/schema";
+import { readCase, readInbox } from "@/features/cases/case.server";
 import { deleteOldPhotos } from "@/features/daily/daily.server";
 import { signToken } from "@/features/requests/link.server";
-import { requestSketch } from "@/features/requests/request.functions";
+import { submitRequest } from "@/features/requests/request.functions";
 import { findRequest } from "@/features/requests/request.server";
 
-import { describeSketch } from "./sketch.server";
+import { drawSketch } from "./sketch.functions";
+import { countSketchesLeft, describeSketch } from "./sketch.server";
 
 const ORIGIN = "http://localhost:5173";
 const headers = { host: "localhost:5173", origin: ORIGIN };
 // PNG real de 1 × 1
-const PNG =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+const PNG = Uint8Array.fromBase64(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+);
+const IMAGE_URL = "https://imagenes.example/boceto.webp";
 const DAY_MS = 86_400_000;
+const NOW = new Date("2027-03-15T15:00:00Z");
+const ago = (days: number) => new Date(NOW.getTime() - days * DAY_MS);
 
 const run = vi.spyOn(env.AI, "run");
-// El tipo de `run` cambia con cada modelo: aquí solo importa cuál se pidió
-const models = () => run.mock.calls.map(([model]) => String(model).split("-").at(-1));
+let human = true;
 
-async function newRequest(changes: Partial<typeof request.$inferInsert> = {}) {
-  const { id } = await db
-    .insert(request)
-    .values({
-      name: "Rosa Quispe",
-      whatsapp: "987654321",
-      idea: "Una rosa",
-      zone: "arm",
-      coverUp: false,
-      detail: "line",
-      color: false,
-      statusAt: new Date(),
-      ...changes,
-    })
-    .returning({ id: request.id })
-    .get();
-  return { id, token: await signToken(id) };
-}
+const DATA = {
+  idea: "Una rosa con espinas",
+  cm: "12",
+  detail: "shade",
+  color: "true",
+  "cf-turnstile-response": "comprobante",
+};
 
-// Lo pide como el navegador, desde fuera
-const ask = (token: string, idea = "Una rosa con espinas") =>
-  exports.default.fetch(ORIGIN + requestSketch.url, {
+// Los envía como el navegador, desde fuera
+const post = (url: string, data: Record<string, string>) => {
+  const body = new FormData();
+  for (const [name, value] of Object.entries(data)) {
+    body.set(name, value);
+  }
+  return exports.default.fetch(ORIGIN + url, {
     method: "POST",
-    headers: { ...headers, "x-tsr-serverFn": "true", "content-type": "application/json" },
-    body: JSON.stringify({
-      t: {
-        t: 10,
-        i: 0,
-        p: {
-          k: ["data"],
-          v: [
-            {
-              t: 10,
-              i: 1,
-              p: {
-                k: ["token", "idea"],
-                v: [
-                  { t: 1, s: token },
-                  { t: 1, s: idea },
-                ],
-              },
-              o: 0,
-            },
-          ],
-        },
-        o: 0,
-      },
-      f: 63,
-      m: [],
-    }),
+    headers: { ...headers, "x-tsr-serverFn": "true" },
+    body,
   });
+};
+
+// Start responde 200 también en los errores: lo que cuenta es si entregó una llave
+const readToken = async (response: Response) =>
+  /\d+-[\w-]{43}/.exec(await response.text())?.[0] ?? "";
+
+const draw = async (changes: Record<string, string> = {}) =>
+  readToken(await post(drawSketch.url, { ...DATA, ...changes }));
+
+const submit = async (changes: Record<string, string> = {}) =>
+  readToken(
+    await post(submitRequest.url, {
+      ...DATA,
+      coverUp: "false",
+      zone: "forearm",
+      name: "Rosa Prueba",
+      whatsapp: "987654321",
+      consent: "true",
+      ...changes,
+    }),
+  );
 
 const open = (path: string) => exports.default.fetch(ORIGIN + path, { headers });
 
+const fill = (count: number, createdAt = NOW) =>
+  db.insert(sketch).values(Array.from({ length: count }, () => ({ createdAt })));
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+  human = true;
   run.mockReset();
-  run.mockResolvedValue({ image: PNG });
+  run.mockResolvedValue({ state: "Completed", result: { image: IMAGE_URL } });
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+    url === IMAGE_URL
+      ? new Response(PNG, { headers: { "content-type": "image/png" } })
+      : Response.json({ success: human }),
+  );
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 afterEach(async () => {
-  await db.delete(request);
+  vi.useRealTimers();
+  await db.batch([db.delete(sketch), db.delete(request)]);
 });
 
 describe("boceto con IA", () => {
-  it("lo dibuja, lo guarda en privado y solo abre con el enlace de su dueño", async () => {
-    const { token } = await newRequest();
-    const other = await newRequest();
-    await ask(token);
+  it("llega con la solicitud: lo ven el cliente y el tatuador", async () => {
+    const drawn = await draw();
+    const token = await submit({ sketch: drawn });
+    const id = Number.parseInt(token, 10);
 
-    const found = await findRequest(token);
-    expect(found).toMatchObject({ sketches: [expect.any(Number)], sketchesLeft: 1 });
-    const [id] = found?.sketches ?? [];
+    expect((await findRequest(token))?.sketch).toBe(drawn);
+    expect((await readCase(id))?.sketch).toBe(drawn);
+    expect((await readInbox()).pending).toMatchObject([{ id, sketch: drawn }]);
+  });
 
-    const image = await open(`/s/${token}/bocetos/${id}`);
+  it("solo abre con su llave, que no sirve para abrir una solicitud", async () => {
+    const drawn = await draw();
+    const id = Number.parseInt(drawn, 10);
+    const image = await open(`/bocetos/${drawn}`);
     expect(image.status).toBe(200);
     expect(image.headers.get("cache-control")).toBe("private, no-store");
     expect(image.headers.get("content-type")).toBe("image/webp");
-    expect((await open(`/s/${other.token}/bocetos/${id}`)).status).toBe(404);
-    expect((await open(`/s/1-inventado/bocetos/${id}`)).status).toBe(404);
-  });
 
-  it("permite 2 por solicitud aunque lleguen varios toques a la vez", async () => {
-    const { token } = await newRequest();
-    await Promise.all([ask(token), ask(token), ask(token), ask(token)]);
-    expect(await db.$count(sketch)).toBe(2);
-    expect(run).toHaveBeenCalledTimes(2);
-    expect((await findRequest(token))?.sketchesLeft).toBe(0);
-  });
-
-  it("usa el modelo bueno 5 veces, luego el ligero, y para a los 20 del día", async () => {
-    const { id } = await newRequest();
-    const fill = (count: number) =>
-      db.insert(sketch).values(Array.from({ length: count }, () => ({ requestId: id })));
-
-    await fill(4);
-    await ask((await newRequest()).token);
-    await ask((await newRequest()).token);
-    expect(models()).toEqual(["9b", "4b"]);
-
-    await fill(14);
-    const { token } = await newRequest();
-    expect((await findRequest(token))?.sketchesLeft).toBe(0);
-    await ask(token);
-    expect(run).toHaveBeenCalledTimes(2);
-  });
-
-  it("si falla el modelo bueno, dibuja el ligero", async () => {
-    run.mockRejectedValueOnce(new Error("3040: Out of capacity"));
-    const { token } = await newRequest();
-    await ask(token);
-    expect(models()).toEqual(["9b", "4b"]);
-    expect((await findRequest(token))?.sketches).toHaveLength(1);
-  });
-
-  it("si fallan los dos, la solicitud sigue viva y no gasta el intento", async () => {
-    run.mockRejectedValue(new Error("3036: Account limited"));
-    const { token } = await newRequest();
-    await ask(token);
-    expect(await findRequest(token)).toMatchObject({
-      status: "new",
-      sketches: [],
-      sketchesLeft: 2,
+    await db.insert(request).values({
+      id,
+      name: "Otra persona",
+      whatsapp: "987654321",
+      idea: "Un lobo",
+      zone: "arm",
+      coverUp: false,
+      detail: "line",
+      color: false,
+      statusAt: NOW,
     });
+    expect(await findRequest(drawn)).toBeNull();
+    expect((await open(`/bocetos/${await signToken(id)}`)).status).toBe(404);
+    expect((await open("/bocetos/1-inventado")).status).toBe(404);
+  });
+
+  it("una llave inválida o ya usada no frena la solicitud", async () => {
+    const drawn = await draw();
+    const owner = await submit({ sketch: drawn });
+    const copy = await submit({ sketch: drawn });
+    const fake = await submit({ sketch: "1-inventado" });
+    expect((await findRequest(owner))?.sketch).toBe(drawn);
+    expect(await findRequest(copy)).toMatchObject({ status: "new", sketch: null });
+    expect(await findRequest(fake)).toMatchObject({ status: "new", sketch: null });
+  });
+
+  it("a la IA solo le llega la idea, nunca los datos de la persona", async () => {
+    await draw({ name: "Rosa Prueba", whatsapp: "987654321", photo: "foto" });
+    const [model, input] = run.mock.calls[0] ?? [];
+    expect(model).toBe("openai/gpt-image-2.6-sunburst");
+    expect(input).toMatchObject({ quality: "max", size: "1024x1024" });
+    expect(JSON.stringify(input)).toContain(DATA.idea);
+    expect(JSON.stringify(input)).not.toMatch(/Rosa Prueba|987654321|foto|comprobante/);
+  });
+
+  it("no dibuja sin comprobar que es una persona ni con un texto vacío", async () => {
+    human = false;
+    expect(await draw()).toBe("");
+    human = true;
+    expect(await draw({ idea: "  " })).toBe("");
+    expect(run).not.toHaveBeenCalled();
+    expect(await db.$count(sketch)).toBe(0);
+  });
+
+  it("para a los 10 del día aunque lleguen varios toques a la vez", async () => {
+    await fill(8);
+    await Promise.all([draw(), draw(), draw(), draw()]);
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(await db.$count(sketch)).toBe(10);
+    expect(await countSketchesLeft()).toBe(0);
+  });
+
+  it("para a los 65 del mes y vuelve a empezar el mes siguiente", async () => {
+    await fill(64, new Date("2027-03-02T15:00:00Z"));
+    expect(await countSketchesLeft()).toBe(1);
+    expect(await draw()).not.toBe("");
+    expect(await draw()).toBe("");
+    expect(run).toHaveBeenCalledTimes(1);
+
+    vi.setSystemTime(new Date("2027-04-01T00:00:00Z"));
+    expect(await countSketchesLeft()).toBe(10);
   });
 
   it.each([
-    ["de un cover-up", { coverUp: true }],
-    ["cuando ya se cotizó", { status: "quoted" }],
-  ] as const)("no dibuja %s", async (_, changes) => {
-    const { token } = await newRequest(changes);
-    await ask(token);
-    expect(run).not.toHaveBeenCalled();
-    expect((await findRequest(token))?.sketchesLeft).toBe(0);
-  });
-
-  it("no dibuja con un enlace inventado ni con un texto vacío", async () => {
-    const { token } = await newRequest();
-    await ask("1-inventado");
-    await ask(token, "  ");
-    expect(run).not.toHaveBeenCalled();
+    ["se niega", "AiGatewayError: 7003: User Input Error", false],
+    ["falla", "AiGatewayError: 402: Insufficient wholesale credits", true],
+  ])("si la IA %s, avisa y el intento cuenta", async (_, message, isError) => {
+    run.mockRejectedValue(new Error(message));
+    const response = await post(drawSketch.url, DATA);
+    expect(response.headers.has("x-tss-serialized")).toBe(true);
+    expect((await response.text()).includes("wholesale")).toBe(isError);
+    expect(await countSketchesLeft()).toBe(9);
+    expect(await submit()).not.toBe("");
   });
 
   it("pide el estilo que eligió el cliente", () => {
-    const text = describeSketch("Un colibrí", { detail: "shade", color: true });
-    expect(text).toContain("whip shading");
-    expect(text).toContain("color palette");
+    const text = describeSketch({ idea: "Un colibrí", cm: 12, detail: "shade", color: true });
+    expect(text).toContain("smooth shading, in color");
     expect(text).toContain("Un colibrí");
   });
 
-  it("se borra a los 90 días del cierre, junto con su imagen", async () => {
-    const statusAt = new Date(Date.now() - 91 * DAY_MS);
-    const closed = await newRequest({ status: "closed", statusAt });
-    const recent = await newRequest();
-    await env.PRIVATE_BUCKET.put("sketches/viejo", "x");
+  it("borra los de solicitudes cerradas hace 90 días y los que nadie envió en 32", async () => {
+    const closed = Number.parseInt(await submit(), 10);
+    const active = Number.parseInt(await submit(), 10);
+    await db.update(request).set({ status: "closed", statusAt: ago(91) });
+    await db.update(request).set({ status: "new" }).where(eq(request.id, active));
+    await env.PRIVATE_BUCKET.put("sketches/cerrado", "x");
+    await env.PRIVATE_BUCKET.put("sketches/olvidado", "x");
     await db.insert(sketch).values([
-      { requestId: closed.id, photoKey: "sketches/viejo" },
-      { requestId: recent.id, photoKey: "sketches/nuevo" },
+      { requestId: closed, photoKey: "sketches/cerrado" },
+      { requestId: active, photoKey: "sketches/activo", createdAt: ago(200) },
+      { photoKey: "sketches/olvidado", createdAt: ago(33) },
+      { photoKey: "sketches/reciente", createdAt: ago(31) },
     ]);
     await deleteOldPhotos();
-    expect(await env.PRIVATE_BUCKET.head("sketches/viejo")).toBeNull();
-    expect(await db.query.sketch.findMany()).toMatchObject([{ requestId: recent.id }]);
+    const kept = await db.query.sketch.findMany();
+    expect(kept.map(({ photoKey }) => photoKey)).toEqual(["sketches/activo", "sketches/reciente"]);
+    expect(await env.PRIVATE_BUCKET.head("sketches/cerrado")).toBeNull();
+    expect(await env.PRIVATE_BUCKET.head("sketches/olvidado")).toBeNull();
   });
 });

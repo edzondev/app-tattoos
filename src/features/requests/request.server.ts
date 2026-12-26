@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { booking, request } from "@/db/schema";
 import { savePhoto } from "@/features/photos/photos.server";
 import { readSettings } from "@/features/settings/settings.server";
-import { countSketchesLeft, listSketches } from "@/features/sketches/sketch.server";
+import { attachSketch, findSketch } from "@/features/sketches/sketch.server";
 
 import { signToken, verifyToken } from "./link.server";
 import { estimatePrice } from "./price";
@@ -12,7 +12,7 @@ import type { RequestInput } from "./request.schema";
 import { changeStatus, claimSlot } from "./transitions.server";
 
 export async function createRequest(input: RequestInput) {
-  const { name, whatsapp, idea, zone, coverUp, cm, detail, color, photo, workId } = input;
+  const { name, whatsapp, idea, zone, coverUp, cm, detail, color, photo, workId, sketch } = input;
   const { pricing } = await readSettings();
   const range = estimatePrice({ cm, detail, color }, pricing);
   const quote = { cm, detail, color, priceMin: range?.min, priceMax: range?.max };
@@ -32,6 +32,7 @@ export async function createRequest(input: RequestInput) {
     })
     .returning({ id: request.id })
     .get();
+  await attachSketch(sketch, id);
   return signToken(id);
 }
 
@@ -41,7 +42,7 @@ async function existingWork(id: number | undefined) {
   return found ? found.id : null;
 }
 
-export async function findRow(token: string) {
+async function findRow(token: string) {
   const id = await verifyToken(token);
   return id === null
     ? null
@@ -80,8 +81,7 @@ export async function findRequest(token: string) {
     payNumber,
     cancelPolicy,
     reviewUrl,
-    sketches: await listSketches(row.id),
-    sketchesLeft: await countSketchesLeft(row),
+    sketch: await findSketch(row.id),
     studioWhatsapp: whatsapp,
     // La dirección es solo para quien ya tiene su cita
     address: row.status === "booked" ? address : "",

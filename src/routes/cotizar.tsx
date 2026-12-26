@@ -5,17 +5,19 @@ import { DEFAULT_QUOTE } from "@/features/requests/price";
 import { RequestForm } from "@/features/requests/request-form";
 import { quoteSearchSchema } from "@/features/requests/request.schema";
 import { getPublicSettings } from "@/features/settings/settings.functions";
+import { getSketchesLeft } from "@/features/sketches/sketch.functions";
 import { getWork } from "@/features/works/work.functions";
 
 export const Route = createFileRoute("/cotizar")({
   validateSearch: quoteSearchSchema,
   loaderDeps: ({ search: { trabajo } }) => ({ trabajo }),
   loader: async ({ deps: { trabajo } }) => {
-    const [settings, work] = await Promise.all([
+    const [settings, sketchesLeft, work] = await Promise.all([
       getPublicSettings(),
+      getSketchesLeft(),
       trabajo ? getWork({ data: trabajo }) : null,
     ]);
-    return { pricing: settings.pricing, work };
+    return { pricing: settings.pricing, sketchesLeft, work };
   },
   head: () => ({
     meta: [{ title: "Cotiza tu tatuaje, Inkyra" }, { name: "robots", content: "noindex" }],
@@ -24,7 +26,7 @@ export const Route = createFileRoute("/cotizar")({
 });
 
 function QuotePage() {
-  const { pricing, work } = Route.useLoaderData();
+  const { pricing, sketchesLeft, work } = Route.useLoaderData();
   const {
     cm = DEFAULT_QUOTE.cm,
     detail = DEFAULT_QUOTE.detail,
@@ -41,7 +43,12 @@ function QuotePage() {
         <h1 className="px-2 pt-1.5 pb-4 text-[46px] md:px-5 md:pt-3 md:pb-8 md:text-[92px]">
           Cuéntanos tu idea
         </h1>
-        <RequestForm initialQuote={{ cm, detail, color }} pricing={pricing} work={work} />
+        <RequestForm
+          initialQuote={{ cm, detail, color }}
+          pricing={pricing}
+          sketchesLeft={sketchesLeft}
+          work={work}
+        />
       </main>
     </>
   );
