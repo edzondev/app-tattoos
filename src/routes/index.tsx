@@ -14,6 +14,7 @@ import {
   ColorField,
   describePrice,
   DetailField,
+  priceKey,
   SizeField,
 } from "@/features/requests/quote-fields";
 import { describeBusiness } from "@/features/settings/business";
@@ -102,16 +103,16 @@ function Home() {
     <>
       <SiteHeader>
         <nav aria-label="Principal" className="flex items-center gap-7 font-semibold">
-          <a href="#como" className="hidden py-3 md:block">
+          <a href="#como" className="nav-link hidden py-3 md:block">
             Cómo funciona
           </a>
-          <a href="#donde" className="py-3">
+          <a href="#donde" className="nav-link py-3">
             Dónde estamos
           </a>
           <Link
             to="/cotizar"
             search={quote}
-            className="bg-bone text-ink hidden min-h-[52px] items-center rounded-full px-6 font-bold md:inline-flex"
+            className="press bg-bone text-ink hidden min-h-[52px] items-center rounded-full px-6 font-bold md:inline-flex"
           >
             Cotizar
           </Link>
@@ -123,18 +124,18 @@ function Home() {
             <h1 className="text-[68px] leading-[1.05] md:text-[clamp(64px,10.1vw,146px)]">
               Cotiza tu tatuaje en <Marked>un minuto</Marked>
             </h1>
-            <p className="max-w-[480px] text-lg md:text-[21px]">
+            <p className="animate-rise max-w-[480px] text-lg [animation-delay:80ms] md:text-[21px]">
               Elige tamaño y detalle y mira el rango al instante. El tatuador te confirma el precio
               y la fecha por WhatsApp.
             </p>
             <BrushLink
               to="/cotizar"
               search={quote}
-              className="px-14 max-md:hidden md:min-h-[80px] md:text-[27px]"
+              className="animate-rise px-14 [animation-delay:160ms] max-md:hidden md:min-h-[80px] md:text-[27px]"
             >
               Ver mi precio
             </BrushLink>
-            <ul className="hidden flex-wrap gap-2.5 md:flex">
+            <ul className="animate-rise hidden flex-wrap gap-2.5 [animation-delay:220ms] md:flex">
               {perks(settings).map(({ icon, text }) => (
                 <li
                   key={icon}
@@ -152,7 +153,7 @@ function Home() {
             width={1000}
             height={1000}
             fetchPriority="high"
-            className="-mx-8 -mt-4 -mb-10 max-w-none self-center max-lg:w-[min(560px,112%)] lg:absolute lg:top-1/2 lg:-right-28 lg:m-0 lg:w-[min(780px,57%)] lg:-translate-y-1/2"
+            className="animate-settle -mx-8 -mt-4 -mb-10 max-w-none self-center max-lg:w-[min(560px,112%)] lg:absolute lg:top-1/2 lg:-right-28 lg:m-0 lg:w-[min(780px,57%)] lg:-translate-y-1/2"
           />
         </Card>
 
@@ -165,7 +166,10 @@ function Home() {
             <ColorField quote={quote} onChange={setQuote} />
             <div aria-live="polite">
               <p className="font-semibold md:text-lg">Rango estimado</p>
-              <p className="font-display text-[72px] leading-[1.1] whitespace-nowrap uppercase md:text-[clamp(72px,8vw,118px)]">
+              <p
+                key={priceKey(quote)}
+                className="appear font-display text-[72px] leading-[1.1] whitespace-nowrap uppercase md:text-[clamp(72px,8vw,118px)]"
+              >
                 {price}
               </p>
               <p>{note}</p>
@@ -192,7 +196,7 @@ function Home() {
             <Card
               key={title}
               tone={tone}
-              className="max-lg:flex-row lg:min-h-[400px] lg:justify-between"
+              className="scroll-rise max-lg:flex-row lg:min-h-[400px] lg:justify-between"
             >
               <Icon name={icon} className="size-16 lg:size-[110px]" />
               <div className="flex flex-col gap-2">
@@ -218,7 +222,7 @@ function Home() {
           <Card
             id="donde"
             tone="ink"
-            className="min-h-[340px] scroll-mt-5 overflow-hidden md:min-h-[460px]"
+            className="min-h-[340px] scroll-mt-5 overflow-clip md:min-h-[460px]"
           >
             <h2 className="relative z-1 max-w-[300px] text-[34px] md:text-5xl">
               Estamos en San Juan de Lurigancho
@@ -230,7 +234,7 @@ function Home() {
               width={900}
               height={900}
               loading="lazy"
-              className="absolute -right-20 -bottom-16 w-[min(500px,78%)]"
+              className="scroll-rise absolute -right-20 -bottom-16 w-[min(500px,78%)]"
             />
           </Card>
         </div>

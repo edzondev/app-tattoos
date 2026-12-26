@@ -21,9 +21,62 @@
 
   --radius-card: 24px;
   --radius-field: 16px;
+
+  /* Sale rápido y frena suave. Las de fábrica son tan tibias que no se sienten */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: var(--ease-out);
+
+  --animate-rise: rise 500ms var(--ease-out) backwards;
+  --animate-settle: settle 700ms var(--ease-out) backwards;
+  --animate-paint: paint 800ms var(--ease-in-out) backwards;
+  --animate-working: working 700ms var(--ease-in-out) infinite alternate;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 calc(16px * var(--move));
+    }
+  }
+  @keyframes settle {
+    from {
+      opacity: 0;
+      scale: calc(1 - 0.05 * var(--move));
+    }
+  }
+  /* De izquierda a derecha, como pasa la brocha */
+  @keyframes paint {
+    from {
+      clip-path: inset(0 calc(100% * var(--move)) 0 0);
+    }
+  }
+  @keyframes working {
+    to {
+      opacity: 0.6;
+    }
+  }
+}
+
+/* Quien pide menos movimiento se queda con los fundidos: nada se desplaza ni crece */
+:root {
+  --move: 1;
+
+  @media (prefers-reduced-motion: reduce) {
+    --move: 0;
+  }
 }
 
 @layer base {
+  html {
+    /* La barra fija de abajo no debe tapar el campo al que se llega */
+    scroll-padding-bottom: 7rem;
+
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
+  }
+
   body {
     @apply bg-ink text-bone font-sans text-[17px] leading-normal antialiased;
   }
@@ -48,6 +101,54 @@
   background: var(--color-bone) url("./assets/papel.webp") 0 0 / 360px;
 }
 
+/* Todo lo que se toca se hunde un poco bajo el dedo */
+@utility press {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  transition-property: scale, translate, opacity, color, background-color, border-color;
+  transition-duration: var(--default-transition-duration);
+  transition-timing-function: var(--ease-out);
+
+  &:active:not(:disabled) {
+    scale: calc(1 - 0.03 * var(--move));
+  }
+}
+
+@utility nav-link {
+  text-decoration: underline 2px transparent;
+  text-underline-offset: 6px;
+  transition: text-decoration-color 160ms var(--ease-out);
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+}
+
+/* Lo que aparece a mitad de uso: avisos, errores, la foto elegida, un precio nuevo */
+@utility appear {
+  transition:
+    opacity 200ms var(--ease-out),
+    translate 200ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 calc(6px * var(--move));
+  }
+}
+
+/* Entra al ritmo del dedo. Sin soporte del navegador, simplemente está ahí */
+@utility scroll-rise {
+  @supports (animation-timeline: view()) {
+    animation: rise linear both;
+    /* Sin el margen de `scroll-padding`, que la haría llegar tarde */
+    animation-timeline: view(block 0px);
+    animation-range: entry 0% entry 70%;
+  }
+}
+
 /* Deslizador de tamaño: pista negra y punto naranja de 40px, cómodo para el pulgar */
 @utility size-slider {
   @apply h-11 w-full cursor-pointer appearance-none bg-transparent;
@@ -56,12 +157,53 @@
     @apply bg-ink h-2 rounded-full;
   }
   &::-webkit-slider-thumb {
-    @apply border-ink bg-orange -mt-4 size-10 appearance-none rounded-full border-5;
+    @apply border-ink bg-orange -mt-4 size-10 appearance-none rounded-full border-5 transition-[scale];
+  }
+  &:active::-webkit-slider-thumb {
+    scale: calc(1 + 0.12 * var(--move));
   }
   &::-moz-range-track {
     @apply bg-ink h-2 rounded-full;
   }
   &::-moz-range-thumb {
-    @apply border-ink bg-orange size-[30px] rounded-full border-5;
+    @apply border-ink bg-orange size-[30px] rounded-full border-5 transition-[scale];
+  }
+  &:active::-moz-range-thumb {
+    scale: calc(1 + 0.12 * var(--move));
+  }
+}
+
+/* Cambio de pantalla: la anterior se va rápido y la nueva llega con calma */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root) {
+  animation: fade-out 120ms var(--ease-out) both;
+}
+::view-transition-new(root) {
+  animation: fade-in 260ms var(--ease-out) both;
+}
+/* El logo se queda quieto mientras cambia lo demás */
+::view-transition-group(logo) {
+  animation: none;
+}
+/* La foto que tocó en la portada viaja hasta el formulario */
+::view-transition-group(photo) {
+  animation-duration: calc(380ms * var(--move));
+  animation-timing-function: var(--ease-in-out);
+}
+::view-transition-old(photo),
+::view-transition-new(photo) {
+  height: 100%;
+  object-fit: cover;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }

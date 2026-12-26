@@ -10,7 +10,7 @@ const KINDS = {
 type Kind = keyof typeof KINDS;
 
 const buttonClass = (kind: Kind, className: string) =>
-  `${KINDS[kind]} inline-flex min-h-[52px] cursor-pointer items-center justify-center rounded-full border-2 px-6 text-center leading-tight font-bold transition-transform hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none ${className}`;
+  `press ${KINDS[kind]} inline-flex min-h-[52px] cursor-pointer items-center justify-center rounded-full border-2 px-6 text-center leading-tight font-bold motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 disabled:cursor-wait disabled:opacity-70 ${className}`;
 
 export function Button({
   kind = "solid",

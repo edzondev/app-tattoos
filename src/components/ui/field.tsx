@@ -5,7 +5,7 @@ import { Icon } from "./icon";
 export type Errors = Partial<Record<string, Array<string>>>;
 
 export const INPUT =
-  "min-h-14 w-full min-w-0 rounded-field border-2 border-ink bg-[#fffdf7] px-[18px] py-3.5 text-lg leading-snug text-ink placeholder:text-mute aria-invalid:border-error aria-invalid:bg-error-soft";
+  "min-h-14 w-full min-w-0 rounded-field border-2 border-ink bg-[#fffdf7] px-[18px] py-3.5 text-lg leading-snug text-ink placeholder:text-mute aria-invalid:border-error aria-invalid:bg-error-soft transition-colors";
 
 export const fieldProps = (name: string, errors: Errors) => ({
   id: name,
@@ -18,7 +18,7 @@ export function FieldError({ name, errors }: { name: string; errors: Errors }) {
   const message = errors[name]?.[0];
   return (
     message && (
-      <p id={`${name}-error`} className="text-error mt-1 flex items-center gap-2 font-bold">
+      <p id={`${name}-error`} className="appear text-error mt-1 flex items-center gap-2 font-bold">
         <Icon name="warning" className="size-[22px]" />
         {message}
       </p>

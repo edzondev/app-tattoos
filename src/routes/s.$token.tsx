@@ -32,7 +32,7 @@ function RequestPage() {
       <SiteHeader>
         <span className="text-ash font-bold">{formatCode(request.id)}</span>
       </SiteHeader>
-      <main className="grid gap-2.5 px-2.5 pb-5 *:min-w-0 md:gap-4 md:px-6 md:pb-10 lg:grid-cols-[3fr_2fr] lg:items-start">
+      <main className="*:animate-rise grid gap-2.5 px-2.5 pb-5 *:min-w-0 *:nth-2:[animation-delay:90ms] md:gap-4 md:px-6 md:pb-10 lg:grid-cols-[3fr_2fr] lg:items-start">
         <RequestStatus request={request} token={token} />
       </main>
     </>
@@ -52,7 +52,7 @@ function BrokenLink() {
           </p>
           <Link
             to="/"
-            className="border-ink inline-flex min-h-14 items-center rounded-full border-2 px-6 font-bold"
+            className="press border-ink inline-flex min-h-14 items-center rounded-full border-2 px-6 font-bold"
           >
             Ir a la portada
           </Link>

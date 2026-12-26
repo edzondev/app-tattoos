@@ -43,12 +43,16 @@ export function SizeField({ quote, onChange }: FieldProps) {
           <br />
           15 cm
         </div>
-        <img
-          src={ROSES[detail]}
-          alt=""
-          className="absolute bottom-0"
-          style={{ left: x(11.5), width: x(cm) }}
-        />
+        {/* Las tres rosas calzan una sobre otra: al cambiar el detalle, el dibujo se va entintando */}
+        {DETAILS.map((option) => (
+          <img
+            key={option}
+            src={ROSES[option]}
+            alt=""
+            className={`absolute bottom-0 transition-opacity duration-300 ${option === detail ? "" : "opacity-0"}`}
+            style={{ left: x(11.5), width: x(cm) }}
+          />
+        ))}
         <div
           className="border-ink absolute bottom-0 border-3 border-b-0 border-l-0"
           style={{ left: x(12 + cm), width: x(1.2), height: y(cm) }}
@@ -116,6 +120,9 @@ export function ColorField({ quote, onChange }: FieldProps) {
     </fieldset>
   );
 }
+
+// Cambia con lo que se toca, no con el tamaño: al arrastrar, el precio sigue al dedo sin parpadear
+export const priceKey = ({ detail, color }: Quote) => `${detail}-${color}`;
 
 export function describePrice(quote: Quote, pricing: Pricing, coverUp = false) {
   if (coverUp) {
