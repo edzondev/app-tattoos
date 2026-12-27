@@ -50,6 +50,13 @@
       "when": 1798396904255,
       "tag": "0006_realism",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798400209484,
+      "tag": "0007_optional-price",
+      "breakpoints": true
     }
   ]
 }

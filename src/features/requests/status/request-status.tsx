@@ -7,6 +7,8 @@ import { ButtonAnchor, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Facts } from "@/components/ui/facts";
 import { formatDay, formatShortDay, formatTime, toDay } from "@/lib/lima";
+import { requestUrl } from "@/lib/site";
+import { shareUrl } from "@/lib/whatsapp";
 
 import { firstName, formatBalance, formatSoles } from "../labels";
 import { requestNewDates } from "../request.functions";
@@ -17,7 +19,7 @@ import { Quoted } from "./quoted";
 
 type Props = { request: ClientRequest; token: string };
 
-function Received({ request }: { request: ClientRequest }) {
+function Received({ request, token }: Props) {
   return (
     <>
       <Card className="overflow-hidden md:gap-7 md:p-10 lg:min-h-[720px]">
@@ -30,6 +32,15 @@ function Received({ request }: { request: ClientRequest }) {
             ? "El tatuador la revisa y te escribe por WhatsApp con el precio final y tres fechas. Guarda este enlace."
             : "El tatuador ya sabe que necesitas otras fechas. Te escribe por WhatsApp cuando las tenga."}
         </p>
+        <ButtonAnchor
+          kind="line"
+          href={shareUrl(`Mi solicitud en Inkyra: ${requestUrl(token)}`)}
+          target="_blank"
+          rel="noreferrer"
+          className="relative z-1 self-start"
+        >
+          Guardarlo en mi WhatsApp
+        </ButtonAnchor>
         <img
           src={snake}
           alt="Serpiente en tinta negra sobre un sol naranja"
@@ -151,7 +162,7 @@ function Closed({ request }: { request: ClientRequest }) {
 export function RequestStatus({ request, token }: Props) {
   switch (request.status) {
     case "new":
-      return <Received request={request} />;
+      return <Received request={request} token={token} />;
     case "quoted":
       return request.expired || !request.dates.some(({ free }) => free) ? (
         <Expired request={request} token={token} />
@@ -161,7 +172,7 @@ export function RequestStatus({ request, token }: Props) {
     case "deposit_claimed":
       return <Reviewing request={request} />;
     case "booked":
-      return <Booked request={request} />;
+      return <Booked request={request} token={token} />;
     case "done":
       return <Done request={request} />;
     case "closed":

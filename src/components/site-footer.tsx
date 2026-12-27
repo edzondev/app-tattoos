@@ -1,8 +1,14 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
 import { Icon } from "@/components/ui/icon";
+import { publicSettingsQuery } from "@/features/settings/settings.functions";
+import { whatsappUrl } from "@/lib/whatsapp";
+
+const LINK = "py-3 font-semibold underline underline-offset-4";
 
 export function SiteFooter() {
+  const { data: settings } = useSuspenseQuery(publicSettingsQuery);
   return (
     <footer className="border-edge mt-7 flex flex-wrap items-end justify-between gap-x-14 gap-y-4 border-t-2 px-5 pt-9 pb-7 md:px-11 print:hidden">
       <span className="font-display text-orange text-[clamp(110px,16vw,220px)] leading-[1.05] uppercase">
@@ -16,7 +22,17 @@ export function SiteFooter() {
           <Icon name="book" className="text-orange size-9" />
           Libro de Reclamaciones
         </Link>
-        <Link to="/privacidad" className="py-3 font-semibold underline underline-offset-4">
+        {settings.whatsapp && (
+          <a
+            href={whatsappUrl(settings.whatsapp, "Hola, tengo una consulta.")}
+            target="_blank"
+            rel="noreferrer"
+            className={LINK}
+          >
+            Escríbenos por WhatsApp
+          </a>
+        )}
+        <Link to="/privacidad" className={LINK}>
           Política de privacidad
         </Link>
         <p className="text-ash text-small">

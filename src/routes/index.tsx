@@ -7,12 +7,14 @@ import tiger from "@/assets/tigre.webp";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { BrushLink, Marked } from "@/components/ui/brush";
+import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { formatSoles } from "@/features/requests/labels";
 import { DEFAULT_QUOTE } from "@/features/requests/price";
 import { ColorField, StyleField, SizeField } from "@/features/requests/quote-fields";
 import { describePrice, Price } from "@/features/requests/quote-price";
+import { getMyLink } from "@/features/requests/request.functions";
 import { describeBusiness } from "@/features/settings/business";
 import { publicSettingsQuery } from "@/features/settings/settings.functions";
 import { WorkGallery } from "@/features/works/work-gallery";
@@ -25,12 +27,13 @@ const DESCRIPTION =
 
 export const Route = createFileRoute("/")({
   loader: async ({ context: { queryClient } }) => {
-    const [settings] = await Promise.all([
+    const [settings, myLink] = await Promise.all([
       queryClient.ensureQueryData(publicSettingsQuery),
+      // Sin caché: cambia al abrir o terminar una solicitud
+      getMyLink(),
       queryClient.ensureQueryData(worksQuery),
     ]);
-    // Lo que usa `head`
-    return { settings };
+    return { settings, myLink };
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -48,16 +51,16 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-type Deposit = { depositPercent: number; depositMin: number };
+type Rules = { depositPercent: number; depositMin: number; cancelPolicy: string };
 
-const perks = ({ depositPercent }: Deposit) =>
+const perks = ({ depositPercent }: Rules) =>
   [
     { icon: "calendar", text: "Tú eliges la fecha" },
     { icon: "coins", text: `Separas con ${depositPercent}\u00A0%` },
     { icon: "camera", text: "Manda tu foto" },
   ] as const;
 
-const steps = ({ depositPercent }: Deposit) =>
+const steps = ({ depositPercent }: Rules) =>
   [
     {
       icon: "brush",
@@ -79,7 +82,7 @@ const steps = ({ depositPercent }: Deposit) =>
     },
   ] as const;
 
-const questions = ({ depositPercent, depositMin }: Deposit) => [
+const questions = ({ depositPercent, depositMin, cancelPolicy }: Rules) => [
   {
     question: "¿El rango es el precio final?",
     answer: "No. El precio final te lo confirma el tatuador después de ver tu idea.",
@@ -89,8 +92,13 @@ const questions = ({ depositPercent, depositMin }: Deposit) => [
     answer: `El ${depositPercent}\u00A0% del precio, con un mínimo de ${formatSoles(depositMin)}.`,
   },
   {
-    question: "¿Puedo cambiar la fecha?",
-    answer: "Una vez, gratis, si avisas 48 horas antes.",
+    question: "¿Y si cambio la fecha o cancelo?",
+    // Vacía hasta que el tatuador la escriba en Ajustes
+    answer: cancelPolicy,
+  },
+  {
+    question: "¿El boceto con IA es lo que me tatúan?",
+    answer: "No. Ayuda a explicar la idea. El diseño final lo prepara el tatuador.",
   },
 ];
 
@@ -98,18 +106,31 @@ function Home() {
   const [quote, setQuote] = useState(DEFAULT_QUOTE);
   const { data: settings } = useSuspenseQuery(publicSettingsQuery);
   const { data: works } = useSuspenseQuery(worksQuery);
+  const { myLink } = Route.useLoaderData();
+  const hasWorks = works.length > 0;
   const price = describePrice(quote, settings.pricing);
 
   return (
     <>
       <SiteHeader>
         <nav aria-label="Principal" className="flex items-center gap-7 font-semibold">
-          <a href="#como" className="nav-link hidden py-3 md:block">
+          {/* En el celular cabe uno solo: su solicitud, si tiene una abierta */}
+          {hasWorks && (
+            <a href="#trabajos" className={`nav-link py-3 ${myLink ? "max-lg:hidden" : ""}`}>
+              Trabajos
+            </a>
+          )}
+          <a href="#como" className="nav-link py-3 max-lg:hidden">
             Cómo funciona
           </a>
-          <a href="#donde" className="nav-link py-3">
+          <a href="#donde" className={`nav-link py-3 ${myLink || hasWorks ? "max-lg:hidden" : ""}`}>
             Dónde estamos
           </a>
+          {myLink && (
+            <ButtonLink to="/s/$token" params={{ token: myLink }} kind="orange">
+              Mi solicitud
+            </ButtonLink>
+          )}
           <Link
             to="/cotizar"
             search={quote}
@@ -129,13 +150,19 @@ function Home() {
               Elige tamaño y estilo y mira el rango al instante. El tatuador te confirma el precio y
               la fecha por WhatsApp.
             </p>
-            <BrushLink
-              to="/cotizar"
-              search={quote}
-              className="animate-rise px-14 [animation-delay:160ms] max-md:hidden md:min-h-[80px] md:text-[27px]"
-            >
-              Ver mi precio
-            </BrushLink>
+            <div className="animate-rise flex items-center gap-7 [animation-delay:160ms] max-md:hidden">
+              <BrushLink to="/cotizar" search={quote} className="min-h-[80px] px-14 text-[27px]">
+                Ver mi precio
+              </BrushLink>
+              {hasWorks && (
+                <a
+                  href="#trabajos"
+                  className="py-3 text-lg font-bold underline decoration-2 underline-offset-4"
+                >
+                  Ver trabajos
+                </a>
+              )}
+            </div>
             <ul className="animate-rise hidden flex-wrap gap-2.5 [animation-delay:220ms] md:flex">
               {perks(settings).map(({ icon, text }) => (
                 <li
@@ -179,7 +206,7 @@ function Home() {
           </Card>
         </div>
 
-        {works.length > 0 && <WorkGallery works={works} />}
+        {hasWorks && <WorkGallery works={works} />}
 
         <section
           id="como"
@@ -205,12 +232,15 @@ function Home() {
           <Card>
             <h2 className="text-[34px] md:text-5xl">Antes de que preguntes</h2>
             <dl>
-              {questions(settings).map(({ question, answer }) => (
-                <div key={question} className="border-ink border-t-2 py-4">
-                  <dt className="text-lg font-bold">{question}</dt>
-                  <dd className="mt-1">{answer}</dd>
-                </div>
-              ))}
+              {questions(settings).map(
+                ({ question, answer }) =>
+                  answer && (
+                    <div key={question} className="border-ink border-t-2 py-4">
+                      <dt className="text-lg font-bold">{question}</dt>
+                      <dd className="mt-1 wrap-anywhere">{answer}</dd>
+                    </div>
+                  ),
+              )}
             </dl>
           </Card>
           <Card
@@ -234,11 +264,11 @@ function Home() {
         </div>
       </main>
       <SiteFooter />
-      <div className="bottom-bar md:hidden">
+      <nav aria-label="Cotizar" className="bottom-bar md:hidden">
         <BrushLink to="/cotizar" search={quote} className="min-h-[72px] w-full">
           Ver mi precio
         </BrushLink>
-      </div>
+      </nav>
     </>
   );
 }

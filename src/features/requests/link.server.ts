@@ -1,3 +1,4 @@
+import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 
 const encoder = new TextEncoder();
@@ -38,4 +39,30 @@ export async function verifyToken(token: string, scope = "") {
     encoder.encode(`${scope}${id}`),
   );
   return valid ? Number(id) : null;
+}
+
+// El navegador recuerda la última solicitud que abrió, para volver a ella desde la portada.
+// La pone el servidor: Safari borra a los 7 días lo que guarda JavaScript, y una cita puede tardar más
+const COOKIE = "solicitud";
+const COOKIE_DAYS = 180;
+
+export const rememberLink = (token: string) =>
+  setCookie(COOKIE, token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: COOKIE_DAYS * 86_400,
+  });
+
+// Solo si es la recordada: abrir una solicitud vieja no hace olvidar la actual
+export function forgetLink(token: string) {
+  if (getCookie(COOKIE) === token) {
+    deleteCookie(COOKIE, { path: "/" });
+  }
+}
+
+export async function readMyLink() {
+  const token = getCookie(COOKIE);
+  return token && (await verifyToken(token)) !== null ? token : null;
 }

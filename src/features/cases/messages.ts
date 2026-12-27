@@ -20,8 +20,9 @@ export const quoteMessage = (
 ) =>
   `${greet(name, artistName)} Tu tatuaje (${ZONE_LABELS[zone].toLowerCase()}) queda en ${formatSoles(price)}. Elige tu fecha y sepárala con ${formatSoles(deposit)} aquí: ${link}`;
 
-export const helloMessage = ({ name }: Client, artistName: string) =>
-  `${greet(name, artistName)} Te escribo por tu tatuaje.`;
+// Lleva el enlace: también es la forma de devolvérselo a quien lo perdió
+export const helloMessage = ({ name, link }: Client, artistName: string) =>
+  `${greet(name, artistName)} Te escribo por tu tatuaje. Tu solicitud está aquí: ${link}`;
 
 export const appointmentReminder = (
   { name, link, startsAt }: Client & { startsAt: Date },

@@ -60,6 +60,7 @@ export function QuoteForm({ row }: { row: CaseDetail }) {
           {(field) => (
             <field.NumberField
               label="Precio final, en soles"
+              unit="S/"
               className="font-display text-[58px] leading-[1.2] lg:text-[88px]"
             />
           )}
@@ -71,6 +72,7 @@ export function QuoteForm({ row }: { row: CaseDetail }) {
           {(field) => (
             <field.NumberField
               label={`Adelanto, sugerido ${row.depositRules.depositPercent}\u00A0%`}
+              unit="S/"
               className="font-display text-[34px] leading-[1.2]"
             />
           )}
@@ -110,9 +112,12 @@ export function QuoteForm({ row }: { row: CaseDetail }) {
         </form.Subscribe>
       </Card>
       {quote.isError && <CaseFailure />}
-      <BrushButton type="submit" disabled={quote.isPending} className="min-h-[72px] w-full">
-        {quote.isPending ? "Guardando" : "Enviar por WhatsApp"}
-      </BrushButton>
+      {/* En el celular tapa las pestañas: mientras cotiza, esta es la única acción */}
+      <div className="max-lg:bottom-bar max-lg:z-20 max-lg:-mx-2.5">
+        <BrushButton type="submit" disabled={quote.isPending} className="min-h-[72px] w-full">
+          {quote.isPending ? "Guardando" : "Enviar por WhatsApp"}
+        </BrushButton>
+      </div>
     </Form>
   );
 }

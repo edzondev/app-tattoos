@@ -24,6 +24,10 @@ const MONTHS = [
 export const toDay = (date: Date) =>
   new Date(date.getTime() - OFFSET_MS).toISOString().slice(0, 10);
 
+// "15:00", al revés que `toDate`
+export const toHour = (date: Date) =>
+  new Date(date.getTime() - OFFSET_MS).toISOString().slice(11, 16);
+
 export const toDate = (day: string, hour: string) => new Date(`${day}T${hour}:00-05:00`);
 
 export const addDays = (day: string, amount: number) =>

@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { weekQuery } from "@/features/agenda/agenda.functions";
 import { daySchema } from "@/features/agenda/agenda.schema";
 import type { AgendaDay } from "@/features/agenda/agenda.server";
-import { DayColumn } from "@/features/agenda/day-column";
+import { DayColumn, timeOf } from "@/features/agenda/day-column";
 import { addDays, dayParts, formatDay, mondayOf, toDay } from "@/lib/lima";
 
 export const Route = createFileRoute("/admin/agenda")({
@@ -17,6 +17,13 @@ export const Route = createFileRoute("/admin/agenda")({
   loader: ({ context, deps: { monday } }) => context.queryClient.ensureQueryData(weekQuery(monday)),
   component: Agenda,
 });
+
+const LEGEND = [
+  { color: "bg-orange", text: "Confirmada" },
+  { color: "bg-bone", text: "Falta ver su Yape" },
+  { color: "bg-blue", text: "La anotaste tú" },
+  { color: "bg-coal", text: "No atiendes" },
+];
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -36,6 +43,8 @@ function Agenda() {
   const { today, days } = data;
   const selected = dia ?? today;
   const current = days.find(({ date }) => date === selected);
+  // Las filas de la semana: cada hora queda a la misma altura en todos los días
+  const times = [...new Set(days.flatMap(({ slots }) => slots.map(timeOf)))].toSorted();
 
   return (
     <>
@@ -61,7 +70,7 @@ function Agenda() {
       {/* En el celular se ve un día; en la computadora, la semana entera */}
       <div className="grid grid-cols-7 gap-1.5 lg:gap-2.5">
         {days.map((day) => {
-          const { weekday, number } = dayParts(day.date);
+          const { weekday, number, month } = dayParts(day.date);
           const isSelected = day.date === selected;
           return (
             <Link
@@ -69,7 +78,6 @@ function Agenda() {
               to="/admin/agenda"
               search={{ dia: day.date }}
               aria-current={isSelected ? "date" : undefined}
-              aria-label={formatDay(day.date)}
               className={`flex min-h-[78px] flex-col items-center justify-center rounded-2xl border-2 text-sm font-semibold capitalize ${
                 isSelected
                   ? "border-orange bg-orange text-ink"
@@ -78,22 +86,32 @@ function Agenda() {
                     : "border-edge bg-coal text-ash"
               }`}
             >
-              {day.date === today ? "Hoy" : weekday.slice(0, 3)}
+              {day.date === today ? "Hoy" : weekday.slice(0, 3)}{" "}
               <span className="font-display text-[28px] leading-[1.2]">{number}</span>
+              <span className="sr-only"> de {month}</span>
             </Link>
           );
         })}
+      </div>
+      <div className="lg:grid lg:grid-cols-7 lg:gap-2.5">
         {days.map((day) => (
-          <div
+          <DayColumn
             key={day.date}
-            className={
-              day.date === selected ? "max-lg:col-span-7 max-lg:pt-2" : "min-w-0 max-lg:hidden"
-            }
-          >
-            <DayColumn day={day} past={day.date < today} />
-          </div>
+            day={day}
+            past={day.date < today}
+            times={times}
+            className={day.date === selected ? "" : "max-lg:hidden"}
+          />
         ))}
       </div>
+      <ul className="flex gap-6 px-2 max-lg:hidden">
+        {LEGEND.map(({ color, text }) => (
+          <li key={text} className="flex items-center gap-2.5">
+            <span className={`size-5 rounded-md ${color}`} />
+            {text}
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

@@ -58,7 +58,7 @@ export function WorkForm() {
           </form.AppField>
           <form.AppField name="cm">{(field) => <field.NumberField label="Cm" />}</form.AppField>
           <form.AppField name="price">
-            {(field) => <field.NumberField label="Cobraste (S/)" />}
+            {(field) => <field.NumberField label="Cobraste, opcional" unit="S/" />}
           </form.AppField>
         </div>
         {add.isError && <SaveFailure />}

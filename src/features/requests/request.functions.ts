@@ -10,6 +10,7 @@ import { fromFormData } from "@/lib/form-data";
 import { formatDateTime } from "@/lib/lima";
 
 import { formatSoles, ZONE_LABELS } from "./labels";
+import { forgetLink, readMyLink, rememberLink } from "./link.server";
 import { requestSchema } from "./request.schema";
 import { askNewDates, claimDeposit, createRequest, findRequest } from "./request.server";
 
@@ -34,6 +35,11 @@ export const getRequest = createServerFn()
   .validator(z.string())
   .handler(async ({ data: token }) => {
     const found = await findRequest(token);
+    if (found && !["done", "closed"].includes(found.status)) {
+      rememberLink(token);
+    } else {
+      forgetLink(token);
+    }
     if (!found) {
       throw notFound();
     }
@@ -42,6 +48,9 @@ export const getRequest = createServerFn()
 
 export const requestQuery = (token: string) =>
   queryOptions({ queryKey: ["request", token], queryFn: () => getRequest({ data: token }) });
+
+// Pública. El enlace de la última solicitud que abrió este navegador
+export const getMyLink = createServerFn().handler(readMyLink);
 
 // Pública. "Ya yapeé": aparta la fecha y avisa al tatuador. Devuelve `false` si se la ganaron
 export const claimRequest = createServerFn({ method: "POST" })

@@ -5,6 +5,7 @@ import { AdminHeading } from "@/components/admin-heading";
 import { NotReadyCard, SetupCard } from "@/components/setup-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Icon } from "@/components/ui/icon";
 import { AppointmentCard, CaseRow, PendingCard } from "@/features/cases/case-card";
 import { inboxQuery } from "@/features/cases/case.functions";
@@ -12,6 +13,7 @@ import { PushCard } from "@/features/push/push-card";
 import { vapidKeyQuery } from "@/features/push/push.functions";
 import { formatSoles } from "@/features/requests/labels";
 import { formatDay, toDay } from "@/lib/lima";
+import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/admin/")({
   loader: ({ context: { queryClient } }) =>
@@ -58,6 +60,13 @@ function Today() {
           <Icon name="lotus" className="size-28" />
           <h2 className="text-[34px]">Nadie espera respuesta</h2>
           <p className="text-lg">Cuando alguien mande una idea, te llega un aviso.</p>
+          <CopyButton
+            text={SITE_URL}
+            label="Copiar mi enlace"
+            copiedLabel="Enlace copiado"
+            kind="solid"
+          />
+          <p className="text-small">Pégalo en tu Facebook, Instagram o estado de WhatsApp.</p>
         </Card>
       )}
 

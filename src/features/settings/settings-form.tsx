@@ -150,7 +150,12 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           </form.AppField>
         </div>
         <form.AppField name="cancelPolicy">
-          {(field) => <field.AreaField label="Si el cliente cancela, ¿qué pasa con su adelanto?" />}
+          {(field) => (
+            <field.AreaField
+              label="Si el cliente cambia la fecha o cancela, ¿qué pasa? Sale en la web"
+              placeholder="Escribe hasta cuándo puede avisar y qué pasa con su adelanto"
+            />
+          )}
         </form.AppField>
       </Card>
 

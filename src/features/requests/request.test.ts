@@ -29,6 +29,7 @@ const submit = (changes: object = {}, headers?: Record<string, string>) =>
   post(submitRequest.url, toFormData({ ...VALID, ...changes }), headers);
 
 const openLink = (token: string) => open(`/s/${token}`);
+const home = async (cookie: string) => (await open("/", { cookie })).text();
 
 let human = true;
 
@@ -118,5 +119,24 @@ describe("enlace privado", () => {
       expect(response.status, token).toBe(404);
       expect(await response.text()).not.toContain("Una rosa con espinas");
     }
+  });
+
+  it("la portada recuerda la solicitud abierta y la olvida cuando termina", async () => {
+    const token = await readToken(await submit());
+    const cookie = (await openLink(token)).headers.get("set-cookie") ?? "";
+    expect(cookie).toMatch(/HttpOnly/i);
+    const [pair = ""] = cookie.split(";");
+    expect(await home(pair)).toContain(`/s/${token}`);
+    expect(await home("")).not.toContain("Mi solicitud");
+    // Una firma inventada no llega a la página
+    expect(await home(`solicitud=1-${"A".repeat(43)}`)).not.toContain("Mi solicitud");
+
+    await db.update(request).set({ status: "done" });
+    // Abrirla ya terminada solo hace olvidar esa misma
+    expect(
+      (await open(`/s/${token}`, { cookie: "solicitud=otra" })).headers.has("set-cookie"),
+    ).toBe(false);
+    const forgotten = await open(`/s/${token}`, { cookie: pair });
+    expect(forgotten.headers.get("set-cookie")).toMatch(/^solicitud=;/);
   });
 });

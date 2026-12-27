@@ -10,11 +10,15 @@ import { ComplaintForm } from "@/features/complaints/complaint-form";
 import { ComplaintSheet, LegalNotes } from "@/features/complaints/complaint-sheet";
 import type { Complaint } from "@/features/complaints/complaint.server";
 import { describeProvider } from "@/features/complaints/labels";
-import { providerQuery } from "@/features/settings/settings.functions";
+import { providerQuery, publicSettingsQuery } from "@/features/settings/settings.functions";
 import { formatDay } from "@/lib/lima";
 
 export const Route = createFileRoute("/libro-de-reclamaciones")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(providerQuery),
+  loader: ({ context: { queryClient } }) =>
+    Promise.all([
+      queryClient.ensureQueryData(providerQuery),
+      queryClient.ensureQueryData(publicSettingsQuery),
+    ]),
   head: () => ({
     meta: [{ title: "Libro de Reclamaciones, Inkyra" }, { name: "robots", content: "noindex" }],
   }),

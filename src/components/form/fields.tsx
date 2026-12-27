@@ -67,23 +67,44 @@ export function TextField({
   );
 }
 
-// Número entero. Vacío es `NaN`, no cero: así la validación lo pide
-export function NumberInput({ className = "", ...props }: Control<"input">) {
+// Número entero. Vacío es `NaN`, no cero: así la validación lo pide.
+// `unit` va dentro del campo, con el mismo tamaño de letra: "S/"
+export function NumberInput({
+  unit,
+  className = "",
+  ...props
+}: Control<"input"> & { unit?: string }) {
   const { value, setValue, props: field } = useField<number>();
-  return (
+  const input = (
     <input
       {...field}
       inputMode="numeric"
       autoComplete="off"
       value={Number.isNaN(value) ? "" : value}
       onChange={(event) => setValue(Number.parseInt(onlyDigits(event.target.value), 10))}
-      className={`${INPUT} ${className}`}
+      className={`${INPUT} ${unit ? "pl-[calc(18px+1.05em)]" : ""} ${className}`}
       {...props}
     />
   );
+  return unit ? (
+    <div className="relative">
+      {input}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-y-0 left-5 flex items-center ${className}`}
+      >
+        {unit}
+      </span>
+    </div>
+  ) : (
+    input
+  );
 }
 
-export function NumberField({ label, ...props }: Control<"input"> & { label: ReactNode }) {
+export function NumberField({
+  label,
+  ...props
+}: ComponentProps<typeof NumberInput> & { label: ReactNode }) {
   return (
     <Labeled label={label}>
       <NumberInput {...props} />

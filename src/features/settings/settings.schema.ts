@@ -34,7 +34,7 @@ export const settingsSchema = z.object({
   payNumber: phone,
   artistName: optionalText(),
   whatsapp: phone,
-  // Qué pasa con el adelanto si el cliente cancela. Lo decide el tatuador
+  // Qué pasa si el cliente cambia la fecha o cancela. Lo decide el tatuador: vacío, la web no promete nada
   cancelPolicy: optionalText(300),
   // El enlace "Pedir reseñas" de su ficha de Google
   reviewUrl: z.union(

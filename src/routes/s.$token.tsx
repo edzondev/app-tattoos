@@ -1,12 +1,15 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { SiteHeader } from "@/components/site-header";
+import { ButtonAnchor, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { formatCode } from "@/features/requests/labels";
 import { requestQuery } from "@/features/requests/request.functions";
 import { RequestStatus } from "@/features/requests/status/request-status";
+import { publicSettingsQuery } from "@/features/settings/settings.functions";
+import { whatsappUrl } from "@/lib/whatsapp";
 
 export const Route = createFileRoute("/s/$token")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(requestQuery(params.token)),
@@ -25,7 +28,10 @@ function RequestPage() {
   return (
     <>
       <SiteHeader>
-        <span className="text-ash font-bold">{formatCode(request.id)}</span>
+        <span className="text-ash font-bold">
+          <span className="max-md:hidden">Solicitud </span>
+          {formatCode(request.id)}
+        </span>
       </SiteHeader>
       <main className="*:animate-rise grid gap-2.5 px-2.5 pb-5 *:min-w-0 *:nth-2:[animation-delay:90ms] md:gap-4 md:px-6 md:pb-10 lg:grid-cols-[3fr_2fr] lg:items-start">
         <RequestStatus request={request} token={token} />
@@ -35,6 +41,7 @@ function RequestPage() {
 }
 
 function BrokenLink() {
+  const { data: settings } = useSuspenseQuery(publicSettingsQuery);
   return (
     <>
       <SiteHeader />
@@ -43,14 +50,24 @@ function BrokenLink() {
           <Icon name="broken-link" className="size-[150px]" />
           <h1 className="text-[56px]">Este enlace no abre</h1>
           <p className="text-lg">
-            Revisa que esté completo. Si lo perdiste, manda tu idea otra vez.
+            Revisa que esté completo.
+            {settings.whatsapp && " Si lo perdiste, escríbenos y te lo mandamos otra vez."}
           </p>
-          <Link
-            to="/"
-            className="press border-ink inline-flex min-h-14 items-center rounded-full border-2 px-6 font-bold"
-          >
+          {settings.whatsapp && (
+            <ButtonAnchor
+              href={whatsappUrl(
+                settings.whatsapp,
+                "Hola, perdí el enlace de mi solicitud. ¿Me lo mandas otra vez?",
+              )}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Pedir mi enlace por WhatsApp
+            </ButtonAnchor>
+          )}
+          <ButtonLink to="/" kind="line">
             Ir a la portada
-          </Link>
+          </ButtonLink>
         </Card>
       </main>
     </>

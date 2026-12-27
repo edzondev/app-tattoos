@@ -65,7 +65,7 @@ export function PendingCard({ row, now, artistName }: Props) {
   const ago = formatAgo(row.statusAt, now);
 
   return (
-    <Card tone={row.status === "new" ? "orange" : "bone"} className="gap-3.5 p-5 md:p-5">
+    <Card tone={row.status === "new" ? "orange" : "bone"} dense>
       {row.status === "new" && (
         <>
           <Summary row={row} aside={ago}>
@@ -135,7 +135,7 @@ export function AppointmentCard({ row, now, artistName }: Props) {
   const isAhead = day > toDay(now);
 
   return (
-    <Card tone="blue" className="gap-3.5 p-5 md:p-5">
+    <Card tone="blue" dense>
       <Summary row={row} aside={day === toDay(now) ? "hoy" : isAhead ? "mañana" : formatDay(day)}>
         <span className="font-display text-[40px] leading-[1.2] whitespace-nowrap uppercase">
           {formatTime(startsAt)}

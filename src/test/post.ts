@@ -4,7 +4,8 @@ import { toJSONAsync } from "seroval";
 const ORIGIN = "http://localhost:5173";
 const HEADERS = { host: "localhost:5173", origin: ORIGIN };
 
-export const open = (path: string) => exports.default.fetch(ORIGIN + path, { headers: HEADERS });
+export const open = (path: string, headers: Record<string, string> = {}) =>
+  exports.default.fetch(ORIGIN + path, { headers: { ...HEADERS, ...headers } });
 
 // Envía como lo haría cualquiera desde fuera, sin pasar por la página
 export async function post(url: string, data: object, headers: Record<string, string> = {}) {

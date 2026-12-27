@@ -96,8 +96,8 @@ export const work = sqliteTable("work", {
   zone: text({ enum: ZONES }).notNull(),
   cm: integer().notNull(),
   detail: text({ enum: DETAILS }).notNull(),
-  // Lo que se cobró, en soles
-  price: integer().notNull(),
+  // Lo que se cobró, en soles. Vacío si el tatuador prefiere no mostrarlo
+  price: integer(),
   createdAt,
 });
 

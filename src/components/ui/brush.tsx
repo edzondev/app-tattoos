@@ -45,7 +45,8 @@ export function BrushButton({ children, className = "", ...props }: ComponentPro
   );
 }
 
-function BrushAnchor({
+// Lleva a otro sitio
+export function BrushAnchor({
   children,
   tone = "orange",
   className = "",

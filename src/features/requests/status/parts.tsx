@@ -46,11 +46,13 @@ export function StudioWhatsapp({
   request: { id, studioWhatsapp },
   text,
   kind = "solid",
+  className = "",
   children = "Escribir por WhatsApp",
 }: {
   request: ClientRequest;
   text: string;
   kind?: "solid" | "line";
+  className?: string;
   children?: ReactNode;
 }) {
   return (
@@ -58,7 +60,7 @@ export function StudioWhatsapp({
       <ButtonAnchor
         kind={kind}
         href={whatsappUrl(studioWhatsapp, `Hola, soy del código ${formatCode(id)}. ${text}`)}
-        className="min-h-14"
+        className={`min-h-14 ${className}`}
       >
         {children}
       </ButtonAnchor>

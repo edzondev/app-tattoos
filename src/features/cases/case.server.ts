@@ -13,7 +13,7 @@ import type { Settings } from "@/features/settings/settings.schema";
 import { readSettings } from "@/features/settings/settings.server";
 import { lastSketchId, signSketch } from "@/features/sketches/sketch.server";
 import { DAY_MS } from "@/lib/lima";
-import { SITE_URL } from "@/lib/site";
+import { requestUrl } from "@/lib/site";
 
 import type { CaseAction } from "./case.schema";
 import { sortInbox } from "./inbox";
@@ -39,7 +39,7 @@ async function selectCases(where: SQL | undefined, limit = 500) {
       ...row,
       hasPhoto: photoKey !== null,
       sketch: sketchId && (await signSketch(sketchId)),
-      link: `${SITE_URL}/s/${await signToken(row.id)}`,
+      link: requestUrl(await signToken(row.id)),
     })),
   );
 }

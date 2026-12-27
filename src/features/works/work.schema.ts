@@ -9,7 +9,11 @@ export const workSchema = z.object({
   zone: z.enum(ZONES),
   detail: z.enum(DETAILS),
   cm: whole(MIN_CM, MAX_CM),
-  price: whole(1, 20_000),
+  // Opcional: el campo vacío llega como `NaN`, y como `null` después de viajar en JSON
+  price: z.pipe(
+    z.transform((price: number | null) => (Number.isNaN(price) ? null : price)),
+    z.nullable(whole(1, 20_000)),
+  ),
 });
 
 export type WorkInput = z.output<typeof workSchema>;

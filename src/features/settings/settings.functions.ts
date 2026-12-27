@@ -17,12 +17,13 @@ export const saveSettings = adminFn({ method: "POST" })
 // Pública: solo lo que ya se muestra en la portada
 export const getPublicSettings = createServerFn().handler(async () => {
   const settings = await readSettings();
-  const { pricing, depositPercent, depositMin, whatsapp } = settings;
+  const { pricing, depositPercent, depositMin, whatsapp, cancelPolicy } = settings;
   return {
     pricing,
     depositPercent,
     depositMin,
     whatsapp,
+    cancelPolicy,
     // Los buscadores entran cuando el tatuador ya puede cotizar y los textos legales están completos
     listed: canQuote(settings) && hasLegalData(settings),
   };

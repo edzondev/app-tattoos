@@ -5,10 +5,9 @@ import { useState } from "react";
 import { Form, FORM_OPTIONS, useAppForm } from "@/components/form/form";
 import { SaveFailure } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { firstName, formatBalance, ZONE_LABELS } from "@/features/requests/labels";
-import { formatTime } from "@/lib/lima";
+import { formatTime, toHour } from "@/lib/lima";
 
 import { deleteNote, saveNote, setDayOpen } from "./agenda.functions";
 import { noteSchema } from "./agenda.schema";
@@ -106,52 +105,83 @@ function NoteForm({ startsAt }: { startsAt: Date }) {
   );
 }
 
-export function DayColumn({ day, past }: { day: AgendaDay; past: boolean }) {
+// "15:00". Se ordena sola como texto
+export const timeOf = ({ startsAt }: Slot) => toHour(startsAt);
+
+type DayColumnProps = {
+  day: AgendaDay;
+  past: boolean;
+  // Las horas de la semana, una por fila en la computadora
+  times: Array<string>;
+  className: string;
+};
+
+export function DayColumn({ day, past, times, className }: DayColumnProps) {
   const toggle = useMutation({
     mutationFn: (open: boolean) => setDayOpen({ data: { day: day.date, open } }),
   });
   const hasFree = day.slots.some(({ client, label }) => !client && !label);
+  const isClosed = day.blocked || !day.works;
+  // La última fila es la del botón que cierra el día
+  const rows = times.length + 1;
 
   return (
-    <div className="flex min-w-0 flex-col gap-2.5">
-      {day.slots.map((slot) => {
-        const key = slot.startsAt.getTime();
-        if (slot.client) {
-          return <ClientSlot key={key} {...slot} client={slot.client} />;
-        }
-        return slot.label ? <NoteSlot key={key} {...slot} /> : <FreeSlot key={key} {...slot} />;
-      })}
-      {day.blocked && (
-        <Card tone="ink" className="gap-3 p-4 md:p-4">
-          <Icon name="sleep" className="text-orange size-14" />
-          <p className="font-bold">Día cerrado</p>
-          <p className="text-ash">Nadie puede elegirlo.</p>
-          <Button
-            onClick={() => toggle.mutate(true)}
-            disabled={toggle.isPending}
-            kind="orange"
-            className="px-3"
-          >
-            Abrir este día
-          </Button>
-        </Card>
-      )}
-      {!day.works && day.slots.length === 0 && (
-        <Card tone="ink" className="gap-3 p-4 md:p-4">
-          <p className="font-bold">No atiendes este día</p>
-          <ButtonLink to="/admin/ajustes" kind="line" className="px-3">
-            Cambiar horario
-          </ButtonLink>
-        </Card>
+    <div
+      style={{ gridRow: `span ${rows}` }}
+      className={`flex min-w-0 flex-col gap-2.5 lg:grid lg:grid-rows-subgrid ${className}`}
+    >
+      {day.slots.map((slot) => (
+        <div
+          key={slot.startsAt.getTime()}
+          style={{ gridRow: times.indexOf(timeOf(slot)) + 1 }}
+          className="grid min-w-0"
+        >
+          {slot.client ? (
+            <ClientSlot {...slot} client={slot.client} />
+          ) : slot.label ? (
+            <NoteSlot {...slot} />
+          ) : (
+            <FreeSlot {...slot} />
+          )}
+        </div>
+      ))}
+      {isClosed && (
+        <div
+          style={{ gridRow: day.slots.length > 0 ? rows : `1 / span ${rows}` }}
+          className={`${BOX} bg-coal text-ash items-center justify-center text-center`}
+        >
+          {day.blocked && <Icon name="sleep" className="text-orange size-14" />}
+          <p>{day.blocked ? "Día cerrado" : "No atiendes"}</p>
+          {day.blocked ? (
+            <Button
+              kind="line"
+              onClick={() => toggle.mutate(true)}
+              disabled={toggle.isPending}
+              className="text-bone min-h-12 px-4"
+            >
+              Abrir
+            </Button>
+          ) : (
+            <ButtonLink
+              to="/admin/ajustes"
+              kind="line"
+              aria-label="Cambiar tu horario"
+              className="text-bone min-h-12 px-4"
+            >
+              Cambiar
+            </ButtonLink>
+          )}
+        </div>
       )}
       {day.works && hasFree && !past && (
         <Button
           kind="line"
           onClick={() => toggle.mutate(false)}
           disabled={toggle.isPending}
-          className="px-3"
+          style={{ gridRow: rows }}
+          className="px-3 lg:self-start"
         >
-          No atender este día
+          No atender<span className="lg:sr-only">&nbsp;este día</span>
         </Button>
       )}
       {toggle.isError && <SaveFailure />}

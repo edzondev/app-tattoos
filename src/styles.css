@@ -160,6 +160,46 @@
   background: var(--color-bone) url("./assets/papel.webp") 0 0 / 360px;
 }
 
+/* El talón de un boleto: línea para cortar y una muesca a cada lado, del color del fondo */
+@utility perforated {
+  border: 0 dashed var(--color-ink);
+  border-top-width: 4px;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: -18px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--color-ink);
+  }
+  &::before {
+    left: -16px;
+  }
+  &::after {
+    right: -16px;
+  }
+
+  @variant lg {
+    border-width: 0 0 0 4px;
+
+    &::before,
+    &::after {
+      top: -20px;
+      left: -22px;
+      width: 40px;
+      height: 40px;
+    }
+    &::after {
+      top: auto;
+      right: auto;
+      bottom: -20px;
+    }
+  }
+}
+
 /* Todo lo que se toca se hunde un poco bajo el dedo */
 @utility press {
   -webkit-tap-highlight-color: transparent;

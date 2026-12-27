@@ -48,3 +48,16 @@ it("un trabajo se ve en la portada con su foto y desaparece al borrarlo", async 
   expect((await open(`/trabajos/${id}`)).status).toBe(404);
   expect(await db.query.request.findFirst()).toMatchObject({ workId: null });
 });
+
+it("sin precio, la portada no lo promete en el título", async () => {
+  const work = {
+    photo: new File([PNG], "a.png", { type: "image/png" }),
+    zone: "leg",
+    detail: "shade",
+    cm: 14,
+  } as const;
+  await createWork({ ...work, price: 380 });
+  expect(await (await open("/")).text()).toContain("Trabajos con su precio");
+  await createWork({ ...work, price: null });
+  expect(await (await open("/")).text()).not.toContain("Trabajos con su precio");
+});

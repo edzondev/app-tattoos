@@ -3,14 +3,16 @@ import { useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { BrushButton } from "@/components/ui/brush";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CopyButton } from "@/components/ui/copy-button";
+import { Facts } from "@/components/ui/facts";
+import { SketchLink } from "@/features/sketches/sketch-image";
 import { dayParts, formatDateTime, formatDay, formatShortDay, formatTime, toDay } from "@/lib/lima";
 
-import { formatBalance, formatSoles } from "../labels";
+import { describeRequest, formatBalance, formatSoles } from "../labels";
 import { claimRequest } from "../request.functions";
 import type { ClientRequest } from "../request.server";
-import { Notice, Sent, showNews, StudioWhatsapp, Track } from "./parts";
+import { Notice, showNews, StudioWhatsapp, Track } from "./parts";
 
 function DateChoice({
   date,
@@ -59,26 +61,6 @@ function DateChoice({
   );
 }
 
-function CopyNumber({ number }: { number: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      kind="line"
-      onClick={async () => {
-        await navigator.clipboard.writeText(number);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2500);
-      }}
-    >
-      <span aria-live="polite">
-        <span key={String(copied)} className="appear block">
-          {copied ? "Número copiado" : "Copiar número"}
-        </span>
-      </span>
-    </Button>
-  );
-}
-
 export function Quoted({ request, token }: { request: ClientRequest; token: string }) {
   const [chosen, setChosen] = useState<number>();
   const [lost, setLost] = useState<Date>();
@@ -101,7 +83,7 @@ export function Quoted({ request, token }: { request: ClientRequest; token: stri
 
   return (
     <>
-      <div className="flex flex-col gap-2.5 md:gap-4">
+      <div className="flex flex-col gap-2.5 md:gap-4 lg:self-stretch">
         {lost ? (
           <Card tone="sand" className="md:p-10">
             <Track step={1} />
@@ -128,11 +110,11 @@ export function Quoted({ request, token }: { request: ClientRequest; token: stri
             </Notice>
           )
         )}
-        <Card tone="orange" className="md:p-10">
+        <Card tone="orange" className="@container flex-1 md:p-10 lg:gap-7">
           {!lost && !depositMissing && <Track step={1} />}
           <div>
-            <p className="text-[19px] font-bold">Tu precio final</p>
-            <h1 className="text-[clamp(100px,30vw,190px)] leading-[1.1] whitespace-nowrap lg:text-[clamp(110px,13vw,190px)]">
+            <p className="text-[19px] font-bold lg:text-2xl">Tu precio final</p>
+            <h1 className="text-[clamp(100px,30vw,190px)] leading-[1.1] whitespace-nowrap lg:text-[clamp(110px,30cqi,232px)]">
               {formatSoles(total)}
             </h1>
           </div>
@@ -141,10 +123,18 @@ export function Quoted({ request, token }: { request: ClientRequest; token: stri
             {total > advance &&
               ` Los ${formatBalance(request)} que faltan los pagas el día de la cita.`}
           </p>
+          {/* En el celular lo primero es elegir la fecha: lo que ya mandó no estorba */}
+          <div className="mt-auto flex items-center gap-7 max-lg:hidden">
+            {request.sketch && (
+              <div className="w-[190px] shrink-0">
+                <SketchLink token={request.sketch} />
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <Facts facts={[["Idea", request.idea], ...describeRequest(request)]} />
+            </div>
+          </div>
         </Card>
-        <div className="max-lg:hidden">
-          <Sent request={request} />
-        </div>
       </div>
       <div className="flex flex-col gap-2.5 md:gap-4">
         <Card>
@@ -177,14 +167,14 @@ export function Quoted({ request, token }: { request: ClientRequest; token: stri
               <strong>{payNumber}</strong>
             </p>
           </div>
-          <CopyNumber number={payNumber} />
+          <CopyButton text={payNumber} label="Copiar número" copiedLabel="Número copiado" />
         </Card>
         {claim.isError && (
           <Alert title="No se pudo avisar">Revisa tu internet y toca otra vez «Ya yapeé».</Alert>
         )}
         <p className="text-ash text-small px-2">
           {expiresAt && `Vence el ${formatDay(toDay(expiresAt))}. `}
-          Puedes cambiar la fecha una vez, gratis, si avisas 48 horas antes. {cancelPolicy}
+          {cancelPolicy}
         </p>
         <div className="max-lg:bottom-bar max-lg:-mx-2.5">
           <BrushButton

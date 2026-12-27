@@ -92,21 +92,30 @@ function CasePage() {
 function Pictures({ row: { id, name, sketch, hasPhoto, coverUp, workId } }: { row: CaseDetail }) {
   return (
     <>
-      {sketch && (
-        <>
-          <SketchLink token={sketch} />
-          <p className="font-bold">Así imagina su idea. Lo dibujó una IA</p>
-        </>
-      )}
-      {hasPhoto && (
-        <a href={`/admin/fotos/${id}`} target="_blank" rel="noreferrer">
-          <img
-            src={`/admin/fotos/${id}`}
-            alt={coverUp ? "El tatuaje que quiere tapar" : `Foto que mandó ${firstName(name)}`}
-            className="rounded-inner max-h-[420px] w-full object-contain"
-          />
-        </a>
-      )}
+      <div className="grid auto-cols-fr grid-flow-col items-start gap-3 empty:hidden">
+        {sketch && (
+          <figure>
+            <SketchLink token={sketch} />
+            <figcaption className="pt-2 font-bold">
+              Así imagina su idea. Lo dibujó una IA
+            </figcaption>
+          </figure>
+        )}
+        {hasPhoto && (
+          <figure>
+            <a href={`/admin/fotos/${id}`} target="_blank" rel="noreferrer">
+              <img
+                src={`/admin/fotos/${id}`}
+                alt=""
+                className="rounded-inner max-h-[420px] w-full object-contain"
+              />
+            </a>
+            <figcaption className="pt-2 font-bold">
+              {coverUp ? "El tatuaje que quiere tapar" : `Foto que mandó ${firstName(name)}`}
+            </figcaption>
+          </figure>
+        )}
+      </div>
       {workId && (
         <div className="flex items-center gap-4">
           <img
