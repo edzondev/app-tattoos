@@ -7,9 +7,14 @@ import { DETAIL_LABELS, formatSize } from "./labels";
 import { DETAILS, MIN_CM, OVER_MAX_CM } from "./price";
 import type { Detail, Quote } from "./price";
 
-type FieldProps = { quote: Quote; onChange: (quote: Quote) => void };
+type FieldProps = {
+  quote: Quote;
+  onChange: (quote: Quote) => void;
+  // En el formulario, donde todo debe caber a la vista
+  compact?: boolean;
+};
 
-const ROSES: Record<Detail, string> = { line: lineRose, shade: shadeRose, fill: fillRose };
+export const ROSES: Record<Detail, string> = { line: lineRose, shade: shadeRose, fill: fillRose };
 
 // El dibujo está a escala: 40 × 26 cm, junto a un celular de 15 cm
 const WIDTH_CM = 40;
@@ -17,17 +22,24 @@ const HEIGHT_CM = 26;
 const x = (cm: number) => `${(cm / WIDTH_CM) * 100}%`;
 const y = (cm: number) => `${(cm / HEIGHT_CM) * 100}%`;
 
-export function SizeField({ quote, onChange }: FieldProps) {
+export function SizeField({ quote, onChange, compact = false }: FieldProps) {
   const { cm, detail } = quote;
   return (
-    <>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="heading">¿De qué tamaño?</h2>
-        <output className="heading text-right">{formatSize(cm)}</output>
-      </div>
+    // En compacto y pantalla ancha, la medida y el deslizador pasan a la derecha del dibujo
+    <div
+      className={`grid grow grid-cols-[minmax(0,1fr)_auto] content-between gap-x-4 gap-y-4 ${compact ? "xl:grid-cols-[minmax(0,1fr)_150px] xl:gap-y-1" : ""}`}
+    >
+      <h2 className={`heading ${compact ? "xl:col-span-2 xl:text-[26px]" : ""}`}>
+        ¿De qué tamaño?
+      </h2>
+      <output
+        className={`heading ${compact ? "xl:col-start-2 xl:row-start-2 xl:self-end xl:text-[40px]" : ""}`}
+      >
+        {formatSize(cm)}
+      </output>
       <div
         aria-hidden="true"
-        className="border-ink relative w-full border-b-3 bg-[linear-gradient(to_right,rgb(17_17_17/.13)_1.5px,transparent_1.5px),linear-gradient(to_top,rgb(17_17_17/.13)_1.5px,transparent_1.5px)] bg-left-bottom"
+        className={`border-ink relative col-span-2 border-b-3 bg-[linear-gradient(to_right,rgb(17_17_17/.13)_1.5px,transparent_1.5px),linear-gradient(to_top,rgb(17_17_17/.13)_1.5px,transparent_1.5px)] bg-left-bottom ${compact ? "xl:col-span-1 xl:row-span-3 xl:row-start-2 xl:self-end" : ""}`}
         style={{
           aspectRatio: `${WIDTH_CM} / ${HEIGHT_CM}`,
           backgroundSize: `${x(5)} ${y(5)}`,
@@ -37,9 +49,11 @@ export function SizeField({ quote, onChange }: FieldProps) {
           className="bg-ink text-bone absolute bottom-0 flex items-center justify-center rounded-[9%/4.5%] text-center text-sm leading-tight font-semibold"
           style={{ left: x(1), width: x(7.4), height: y(15) }}
         >
-          Celular
-          <br />
-          15 cm
+          <span className={compact ? "xl:hidden" : undefined}>
+            Celular
+            <br />
+            15 cm
+          </span>
         </div>
         {/* Las tres rosas calzan una sobre otra: al cambiar el detalle, el dibujo se va entintando */}
         {DETAILS.map((option) => (
@@ -56,6 +70,11 @@ export function SizeField({ quote, onChange }: FieldProps) {
           style={{ left: x(12 + cm), width: x(1.2), height: y(cm) }}
         />
       </div>
+      {compact && (
+        <p aria-hidden="true" className="text-small leading-snug max-xl:hidden xl:col-start-2">
+          junto a un celular de 15&nbsp;cm
+        </p>
+      )}
       <input
         type="range"
         name="cm"
@@ -65,16 +84,16 @@ export function SizeField({ quote, onChange }: FieldProps) {
         max={OVER_MAX_CM}
         value={cm}
         onChange={(event) => onChange({ ...quote, cm: event.target.valueAsNumber })}
-        className="size-slider"
+        className={`size-slider col-span-2 ${compact ? "xl:col-span-1 xl:col-start-2" : ""}`}
       />
-    </>
+    </div>
   );
 }
 
-export function DetailField({ quote, onChange }: FieldProps) {
+export function DetailField({ quote, onChange, compact = false }: FieldProps) {
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="heading mb-3">¿Cuánto detalle?</legend>
+      <legend className={compact ? "sr-only" : "heading mb-3"}>¿Cuánto detalle?</legend>
       <div className="grid grid-cols-3 gap-2.5">
         {DETAILS.map((detail) => (
           <Choice
@@ -82,8 +101,19 @@ export function DetailField({ quote, onChange }: FieldProps) {
             name="detail"
             checked={quote.detail === detail}
             onChange={() => onChange({ ...quote, detail })}
+            className={
+              compact
+                ? "max-md:text-small max-md:min-h-11 max-md:flex-row max-md:gap-1 max-md:px-1 max-md:py-1"
+                : ""
+            }
           >
-            <img src={ROSES[detail]} alt="" width={480} height={480} className="w-24 max-w-full" />
+            <img
+              src={ROSES[detail]}
+              alt=""
+              width={480}
+              height={480}
+              className={`max-w-full ${compact ? "w-6 md:w-16" : "w-24"}`}
+            />
             {DETAIL_LABELS[detail]}
           </Choice>
         ))}
@@ -92,10 +122,10 @@ export function DetailField({ quote, onChange }: FieldProps) {
   );
 }
 
-export function ColorField({ quote, onChange }: FieldProps) {
+export function ColorField({ quote, onChange, compact = false }: FieldProps) {
   return (
     <fieldset>
-      <legend className="heading mb-3">¿Con color?</legend>
+      <legend className={compact ? "sr-only" : "heading mb-3"}>¿Con color?</legend>
       <div className="grid grid-cols-2 gap-2.5">
         {[false, true].map((color) => (
           <Choice
@@ -103,7 +133,7 @@ export function ColorField({ quote, onChange }: FieldProps) {
             name="color"
             checked={quote.color === color}
             onChange={() => onChange({ ...quote, color })}
-            className="min-h-14"
+            className={compact ? "min-h-11 max-md:py-1" : "min-h-14"}
           >
             {color ? "A color" : "Solo negro"}
           </Choice>

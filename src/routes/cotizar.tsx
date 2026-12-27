@@ -37,15 +37,15 @@ function QuotePage() {
   } = Route.useSearch();
   return (
     <>
-      <SiteHeader>
-        <Link to="/" className="py-3 font-bold underline decoration-2 underline-offset-4">
+      <SiteHeader title="Cuéntanos tu idea">
+        <Link
+          to="/"
+          className="justify-self-end py-3 font-bold underline decoration-2 underline-offset-4"
+        >
           Volver
         </Link>
       </SiteHeader>
-      <main className="px-2.5 md:px-6 lg:pb-14">
-        <h1 className="px-2 pt-1.5 pb-4 text-[46px] md:px-5 md:pt-3 md:pb-8 md:text-[92px]">
-          Cuéntanos tu idea
-        </h1>
+      <main className="px-2.5 md:px-6 xl:pb-6">
         <RequestForm
           initialQuote={{ cm, detail, color }}
           pricing={settings.pricing}

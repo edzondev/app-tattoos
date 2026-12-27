@@ -106,6 +106,51 @@
   @apply font-display text-[28px] leading-[1.1] uppercase md:text-[34px];
 }
 
+/* El formulario de cotizar. El boceto con IA va siempre a la vista, sin deslizar */
+@utility quote-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "idea" "look" "sketch" "zone" "size" "contact";
+
+  /* Un cover-up se cotiza viéndolo: ni tamaño, ni detalle, ni boceto */
+  &[data-cover-up] {
+    grid-template-areas: "idea" "zone" "contact";
+  }
+
+  @variant md {
+    gap: 14px;
+
+    &:not([data-cover-up]) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas:
+        "idea idea"
+        "look sketch"
+        "size sketch"
+        "zone zone"
+        "contact contact";
+    }
+  }
+
+  @variant xl {
+    /* El teclado sigue el orden que se ve, no el del celular */
+    reading-flow: grid-rows;
+
+    &:not([data-cover-up]) {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-areas:
+        "idea idea idea idea idea idea idea sketch sketch sketch sketch sketch"
+        "zone zone zone zone zone zone zone sketch sketch sketch sketch sketch"
+        "size size size size look look look sketch sketch sketch sketch sketch"
+        "price price price contact contact contact contact contact contact contact contact contact";
+    }
+    &[data-cover-up] {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+      grid-template-areas: "idea idea" "zone zone" "price contact";
+    }
+  }
+}
+
 /* Barra fija abajo con la acción principal, por encima del borde curvo del celular */
 @utility bottom-bar {
   @apply bg-ink border-edge sticky bottom-0 z-10 border-t-2 px-3 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))];
