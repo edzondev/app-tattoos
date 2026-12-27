@@ -13,7 +13,7 @@ export default defineConfig({
     triggers: [triggers.scheduled({ schedule: "0 13 * * *" })],
     observability: { enabled: true, traces: { enabled: true } },
     env: {
-      DB: bindings.d1({ id: "8f5330cd-30c7-4860-943b-952c38c07ef3", name: "inkyra" }),
+      DB: bindings.d1({ id: "8f5330cd-30c7-4860-943b-952c38c07ef3" }),
       PRIVATE_BUCKET: bindings.r2({ name: "inkyra-private" }),
       IMAGES: bindings.images(),
       AI: bindings.ai(),
