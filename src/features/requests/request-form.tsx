@@ -9,14 +9,15 @@ import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { PhotoField, PhotoPreview } from "@/features/photos/photo-field";
 import { SketchField } from "@/features/sketches/sketch-field";
+import { useSketches } from "@/features/sketches/use-sketches";
 import { TurnstileField } from "@/features/turnstile/turnstile-field";
 import { toFormData } from "@/lib/form-data";
 
 import { Choice } from "./choice";
-import { ZONE_LABELS } from "./labels";
+import { STYLE_OPTIONS, ZONE_LABELS } from "./labels";
 import { ZONES } from "./price";
 import type { Pricing, Quote, Zone } from "./price";
-import { ColorField, DetailField, ROSES, SizeField } from "./quote-fields";
+import { ColorField, ROSES, SizeField } from "./quote-fields";
 import { describePrice, Price } from "./quote-price";
 import { submitRequest } from "./request.functions";
 import { requestSchema } from "./request.schema";
@@ -65,6 +66,16 @@ export function RequestForm({ initialQuote, pricing, sketchesLeft, work }: Reque
   const quote = useStore(form.store, ({ values }) => values.quote);
   const coverUp = useStore(form.store, ({ values }) => values.coverUp);
   const price = describePrice(quote, pricing, coverUp);
+
+  const sketches = useSketches({
+    available: sketchesLeft,
+    readValues: () => form.state.values,
+    onVerified: renewTurnstile,
+    // Un cover-up no lleva boceto, aunque lo haya marcado a mitad del dibujo
+    onDrawn: (token) => form.setFieldValue("sketch", form.state.values.coverUp ? "" : token),
+  });
+  // Enviar a mitad del dibujo dejaría fuera el boceto que espera
+  const waiting = sketches.drawing && !coverUp;
 
   return (
     <Form form={form}>
@@ -132,26 +143,22 @@ export function RequestForm({ initialQuote, pricing, sketchesLeft, work }: Reque
 
         {!coverUp && (
           <>
-            <form.AppField name="quote">
-              {({ handleChange }) => (
-                <Card dense className="[grid-area:look] max-md:gap-1.5">
-                  <h2 className="heading max-md:font-sans max-md:text-[17px] max-md:font-bold max-md:normal-case xl:text-[26px]">
-                    Detalle y color
-                  </h2>
-                  <DetailField quote={quote} onChange={handleChange} compact />
-                  <ColorField quote={quote} onChange={handleChange} compact />
-                </Card>
-              )}
-            </form.AppField>
+            <Card dense className="[grid-area:look] max-md:gap-1.5">
+              <form.AppField name="quote.detail">
+                {(field) => (
+                  <field.SelectField
+                    label="¿Qué estilo?"
+                    options={STYLE_OPTIONS}
+                    className="xl:max-2xl:text-small max-md:min-h-11 max-md:py-1.5 xl:max-2xl:px-2.5"
+                  />
+                )}
+              </form.AppField>
+              <form.AppField name="quote">
+                {({ handleChange }) => <ColorField quote={quote} onChange={handleChange} compact />}
+              </form.AppField>
+            </Card>
             <form.AppField name="sketch">
-              {() => (
-                <SketchField
-                  example={ROSES[quote.detail]}
-                  available={sketchesLeft}
-                  readValues={() => form.state.values}
-                  onVerified={renewTurnstile}
-                />
-              )}
+              {() => <SketchField example={ROSES[quote.detail]} state={sketches} />}
             </form.AppField>
           </>
         )}
@@ -242,10 +249,10 @@ export function RequestForm({ initialQuote, pricing, sketchesLeft, work }: Reque
             </div>
             <BrushButton
               type="submit"
-              disabled={send.isPending}
+              disabled={send.isPending || waiting}
               className="px-[30px] max-xl:hidden"
             >
-              {send.isPending ? "Enviando" : "Enviar mi idea"}
+              {send.isPending ? "Enviando" : waiting ? "Espera tu boceto" : "Enviar mi idea"}
             </BrushButton>
           </div>
           <form.AppField name="turnstile">{() => <TurnstileField />}</form.AppField>
@@ -256,8 +263,8 @@ export function RequestForm({ initialQuote, pricing, sketchesLeft, work }: Reque
       <p className="text-ash text-small px-2 py-2.5 xl:hidden">{price.note}</p>
       <div className="bottom-bar -mx-2.5 flex items-center justify-between gap-3 md:-mx-6 md:px-6 xl:hidden">
         <Price {...price} className="text-[32px]" />
-        <BrushButton type="submit" disabled={send.isPending} className="px-[34px]">
-          {send.isPending ? "Enviando" : "Enviar"}
+        <BrushButton type="submit" disabled={send.isPending || waiting} className="px-[34px]">
+          {send.isPending ? "Enviando" : waiting ? "Dibujando" : "Enviar"}
         </BrushButton>
       </div>
     </Form>

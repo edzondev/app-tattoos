@@ -54,7 +54,7 @@ export function WorkForm() {
             {(field) => <field.SelectField label="Zona" options={ZONE_LABELS} />}
           </form.AppField>
           <form.AppField name="detail">
-            {(field) => <field.SelectField label="Detalle" options={DETAIL_LABELS} />}
+            {(field) => <field.SelectField label="Estilo" options={DETAIL_LABELS} />}
           </form.AppField>
           <form.AppField name="cm">{(field) => <field.NumberField label="Cm" />}</form.AppField>
           <form.AppField name="price">

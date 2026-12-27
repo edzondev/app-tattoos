@@ -20,7 +20,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`rounded-card relative flex min-w-0 flex-col md:rounded-[28px] ${dense ? "gap-2.5 p-4 md:gap-3 md:px-6 md:py-5" : "gap-4 p-[22px] md:p-8"} ${TONES[tone]} ${className}`}
+      className={`rounded-card relative flex min-w-0 flex-col md:rounded-[28px] ${dense ? "gap-2.5 px-4 py-3.5 md:gap-3 md:px-6 md:py-5" : "gap-4 p-[22px] md:p-8"} ${TONES[tone]} ${className}`}
       {...props}
     />
   );

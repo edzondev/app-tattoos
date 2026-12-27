@@ -18,7 +18,7 @@ const phone = z
 
 export const settingsSchema = z.object({
   pricing: z.object({
-    table: z.object({ line: ranges, shade: ranges, fill: ranges }),
+    table: z.object({ line: ranges, shade: ranges, fill: ranges, realism: ranges }),
     colorPercent: whole(0, 200),
   }),
   depositPercent: whole(1, 100),

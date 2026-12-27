@@ -101,7 +101,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
       <Card className="lg:col-span-2">
         <h2 className="text-[28px]">Precios en soles</h2>
         <p>El rango que ve el cliente, de menor a mayor.</p>
-        <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-2 lg:gap-x-10">
           {DETAILS.map((detail) => (
             <fieldset key={detail}>
               <legend className="mb-2 font-bold">{DETAIL_LABELS[detail]}</legend>

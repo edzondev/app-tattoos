@@ -13,12 +13,17 @@ describe("estimatePrice", () => {
     // Con color sube 20 % y se redondea a 10
     [12, "line", true, 220, 290],
     [25, "fill", true, 660, 960],
+    [12, "realism", false, 320, 450],
+    // Sin estilo elegido: del más barato al más caro
+    [8, "unsure", false, 100, 260],
+    [12, "unsure", false, 180, 450],
+    [12, "unsure", true, 220, 540],
   ] as const)("%i cm, %s, color %s: S/ %i a %i", (cm, detail, color, min, max) => {
     expect(estimatePrice({ cm, detail, color }, DEFAULT_PRICING)).toEqual({ min, max });
   });
 
-  it("no da rango por encima de 25 cm", () => {
-    expect(estimatePrice({ cm: 26, detail: "line", color: false }, DEFAULT_PRICING)).toBeNull();
+  it.each(["line", "unsure"] as const)("no da rango por encima de 25 cm: %s", (detail) => {
+    expect(estimatePrice({ cm: 26, detail, color: false }, DEFAULT_PRICING)).toBeNull();
   });
 });
 

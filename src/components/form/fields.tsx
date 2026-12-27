@@ -110,8 +110,10 @@ export function AreaField({ label, ...props }: Control<"textarea"> & { label: Re
 export function SelectField({
   label,
   options,
+  className = "",
 }: {
   label: ReactNode;
+  className?: string;
   // Valor y su texto
   options: Record<string, string>;
 }) {
@@ -122,7 +124,7 @@ export function SelectField({
         {...props}
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        className={INPUT}
+        className={`${INPUT} ${className}`}
       >
         {Object.entries(options).map(([option, text]) => (
           <option key={option} value={option}>

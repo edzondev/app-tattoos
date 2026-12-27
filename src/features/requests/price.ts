@@ -1,16 +1,19 @@
 export const ZONES = ["forearm", "arm", "hand", "leg", "back", "chest"] as const;
-export const DETAILS = ["line", "shade", "fill"] as const;
+export const DETAILS = ["line", "shade", "fill", "realism"] as const;
+// Lo que puede elegir el cliente. Con "unsure" decide el tatuador al cotizar
+export const STYLES = ["unsure", ...DETAILS] as const;
 
 export type Zone = (typeof ZONES)[number];
 export type Detail = (typeof DETAILS)[number];
+export type Style = (typeof STYLES)[number];
 
 export const MIN_CM = 3;
 export const MAX_CM = 25;
 // Última posición del deslizador: "más de 25 cm"
 export const OVER_MAX_CM = MAX_CM + 1;
 
-export type Quote = { cm: number; detail: Detail; color: boolean };
-export const DEFAULT_QUOTE: Quote = { cm: 12, detail: "line", color: false };
+export type Quote = { cm: number; detail: Style; color: boolean };
+export const DEFAULT_QUOTE: Quote = { cm: 12, detail: "unsure", color: false };
 
 export type PriceRange = { min: number; max: number };
 
@@ -40,6 +43,11 @@ export const DEFAULT_PRICING: Pricing = {
       { min: 320, max: 450 },
       { min: 550, max: 800 },
     ],
+    realism: [
+      { min: 180, max: 260 },
+      { min: 320, max: 450 },
+      { min: 550, max: 800 },
+    ],
   },
   colorPercent: 20,
 };
@@ -51,8 +59,11 @@ export function estimatePrice({ cm, detail, color }: Quote, pricing: Pricing): P
   if (cm > MAX_CM) {
     return null;
   }
-  const [small, medium, large] = pricing.table[detail];
-  const { min, max } = cm <= SIZE_LIMITS[0] ? small : cm <= SIZE_LIMITS[1] ? medium : large;
+  const size = cm <= SIZE_LIMITS[0] ? 0 : cm <= SIZE_LIMITS[1] ? 1 : 2;
+  // Sin estilo elegido, el rango va del más barato al más caro
+  const ranges = (detail === "unsure" ? DETAILS : [detail]).map((key) => pricing.table[key][size]);
+  const min = Math.min(...ranges.map((range) => range.min));
+  const max = Math.max(...ranges.map((range) => range.max));
   const factor = color ? 1 + pricing.colorPercent / 100 : 1;
   return { min: roundToTen(min * factor), max: roundToTen(max * factor) };
 }

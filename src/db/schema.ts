@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { ITEMS, KINDS } from "../features/complaints/complaint.schema";
-import { DETAILS, ZONES } from "../features/requests/price";
+import { DETAILS, STYLES, ZONES } from "../features/requests/price";
 import { STATUSES } from "../features/requests/status";
 import type { Settings } from "../features/settings/settings.schema";
 
@@ -111,9 +111,9 @@ export const request = sqliteTable("request", {
   idea: text().notNull(),
   zone: text({ enum: ZONES }).notNull(),
   coverUp: integer({ mode: "boolean" }).notNull(),
-  // Un cover-up se cotiza viendo la foto: no lleva tamaño, detalle, color ni rango
+  // Un cover-up se cotiza viendo la foto: no lleva tamaño, estilo, color ni rango
   cm: integer(),
-  detail: text({ enum: DETAILS }),
+  detail: text({ enum: STYLES }),
   color: integer({ mode: "boolean" }),
   // En soles enteros
   priceMin: integer(),

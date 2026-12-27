@@ -1,18 +1,14 @@
-import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 
 import { useField } from "@/components/form/context";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Choice } from "@/features/requests/choice";
-import { sketchSchema } from "@/features/requests/request.schema";
-import type { RequestDraft, SketchInput } from "@/features/requests/request.schema";
 
 import { SketchImage, sketchUrl } from "./sketch-image";
 import { PER_PERSON } from "./sketch.config";
-import { drawSketch } from "./sketch.functions";
+import type { Sketches } from "./use-sketches";
 
 const REFUSED = {
   title: "La IA no puede dibujar esa idea",
@@ -29,47 +25,17 @@ const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: "near
 type SketchFieldProps = {
   // El dibujo que se ve antes del primer boceto
   example: string;
-  // Cuántos quedan hoy entre todos
-  available: number;
-  readValues: () => RequestDraft;
-  // El comprobante de Turnstile sirve una vez: hace falta otro para enviar la solicitud
-  onVerified: () => void;
+  state: Sketches;
 };
 
 // Opcional: si la IA falla o se acaban los bocetos, la solicitud se envía igual
-export function SketchField({ example, available, readValues, onVerified }: SketchFieldProps) {
+export function SketchField({ example, state }: SketchFieldProps) {
   const { value: chosen, setValue: choose, props } = useField<string>();
-  const [tries, setTries] = useState(0);
-  const [sketches, setSketches] = useState<Array<string>>([]);
-  const [missing, setMissing] = useState<string>();
-
-  const draw = useMutation({
-    mutationFn: (input: SketchInput) => drawSketch({ data: input }),
-    onMutate: () => {
-      setTries((count) => count + 1);
-      onVerified();
-    },
-    onSuccess: (token) => {
-      if (token) {
-        setSketches((current) => [...current, token]);
-        choose(token);
-      }
-    },
-  });
-
-  function start() {
-    // El esquema descarta lo demás: ni nombre, ni WhatsApp, ni foto llegan a la IA
-    const { data, error } = sketchSchema.safeParse(readValues());
-    setMissing(error?.issues[0]?.message);
-    if (data) {
-      draw.mutate(data);
-    }
-  }
+  const { sketches, tries, missing, drawing, failed, refused, canDraw, start } = state;
 
   // Aunque elija no mandar ninguno, sigue viendo el último
   const shown = chosen || sketches.at(-1);
-  const canDraw = draw.isPending || (available > 0 && tries < PER_PERSON);
-  const failure = draw.isError ? FAILED : draw.data === null ? REFUSED : undefined;
+  const failure = failed ? FAILED : refused ? REFUSED : undefined;
   const notice = missing ? { title: "Todavía no", text: missing } : failure;
 
   return (
@@ -92,14 +58,10 @@ export function SketchField({ example, available, readValues, onVerified }: Sket
           <img
             src={shown ? sketchUrl(shown) : example}
             alt={shown ? "Boceto de tu idea" : ""}
-            className={`absolute inset-0 size-full object-contain p-1.5 md:p-3 ${draw.isPending ? "motion-safe:animate-working" : ""}`}
+            className={`absolute inset-0 size-full object-contain p-1.5 md:p-3 ${drawing ? "motion-safe:animate-working" : ""}`}
           />
           <span className="bg-ink text-bone absolute top-3 left-3 rounded-full px-3 py-0.5 text-sm font-bold max-md:in-data-empty:hidden">
-            {draw.isPending
-              ? "Dibujando"
-              : shown
-                ? `Boceto ${sketches.indexOf(shown) + 1}`
-                : "Ejemplo"}
+            {drawing ? "Dibujando" : shown ? `Boceto ${sketches.indexOf(shown) + 1}` : "Ejemplo"}
           </span>
         </div>
         {shown && (
@@ -130,11 +92,11 @@ export function SketchField({ example, available, readValues, onVerified }: Sket
       </div>
       {canDraw && (
         <Button
-          disabled={draw.isPending}
+          disabled={drawing}
           onClick={start}
           className="max-md:in-data-empty:col-start-2 max-md:in-data-empty:row-start-2"
         >
-          {draw.isPending ? "Dibujando" : shown ? "Dibujar otra vez" : "Dibujar mi idea"}
+          {drawing ? "Dibujando" : shown ? "Dibujar otra vez" : "Dibujar mi idea"}
         </Button>
       )}
       <div className="text-small flex flex-col gap-2.5 max-md:in-data-empty:col-span-2 max-md:in-data-empty:row-start-3">
@@ -144,19 +106,19 @@ export function SketchField({ example, available, readValues, onVerified }: Sket
           </div>
         )}
         <p role="status" className="font-bold empty:hidden">
-          {draw.isPending && (
+          {drawing && (
             <span ref={reveal}>
-              Puede tardar un par de minutos. Mientras tanto, llena tus datos. Si envías antes, va
-              sin este boceto.
+              Suele tardar menos de un minuto. Mientras tanto, llena tus datos: podrás enviar cuando
+              esté listo.
             </span>
           )}
           {!canDraw &&
             tries === 0 &&
             "Por ahora no quedan bocetos. Envía tu idea así: el tatuador la ve igual."}
         </p>
-        {canDraw && !draw.isPending && (
+        {canDraw && !drawing && (
           <p>
-            {shown && "Cambia tu descripción, el detalle o el color. Te queda uno más. "}
+            {shown && "Cambia tu descripción, el estilo o el color. Te queda uno más. "}
             La IA es de OpenAI y solo recibe tu idea, el tamaño y el estilo. No escribas datos
             personales.{" "}
             <Link

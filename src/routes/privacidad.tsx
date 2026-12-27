@@ -33,7 +33,7 @@ const sections = (provider: Provider) => [
   },
   {
     title: "Qué es obligatorio",
-    text: "Tu nombre, tu WhatsApp y tu idea: sin ellos no podemos cotizar. La foto es opcional, salvo para tapar un tatuaje. El rango de precio sale solo del tamaño, el detalle y el color. El precio final lo pone una persona.",
+    text: "Tu nombre, tu WhatsApp y tu idea: sin ellos no podemos cotizar. La foto es opcional, salvo para tapar un tatuaje. El rango de precio sale solo del tamaño, el estilo y el color. El precio final lo pone una persona.",
   },
   {
     title: "Dónde están",

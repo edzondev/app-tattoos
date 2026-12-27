@@ -177,6 +177,15 @@ describe("boceto con IA", () => {
     expect(text).toContain("about 12 cm");
   });
 
+  it.each([
+    ["realism", "tattoo realism, as described above"],
+    ["unsure", "the one that suits the idea best"],
+  ] as const)("con %s pide su técnica", (detail, technique) => {
+    expect(describeSketch({ ...DATA, quote: { ...DATA.quote, detail } })).toContain(
+      `already sets a style: ${technique}.`,
+    );
+  });
+
   it("borra los de solicitudes cerradas hace 90 días y los que nadie envió en 32", async () => {
     const closed = Number.parseInt(await submit(), 10);
     const active = Number.parseInt(await submit(), 10);

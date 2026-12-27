@@ -1,11 +1,12 @@
 import lineRose from "@/assets/rosa-linea.webp";
+import realismRose from "@/assets/rosa-realismo.webp";
 import fillRose from "@/assets/rosa-relleno.webp";
 import shadeRose from "@/assets/rosa-sombra.webp";
 
 import { Choice } from "./choice";
-import { DETAIL_LABELS, formatSize } from "./labels";
-import { DETAILS, MIN_CM, OVER_MAX_CM } from "./price";
-import type { Detail, Quote } from "./price";
+import { formatSize, STYLE_HINTS, STYLE_LABELS } from "./labels";
+import { MIN_CM, OVER_MAX_CM, STYLES } from "./price";
+import type { Quote, Style } from "./price";
 
 type FieldProps = {
   quote: Quote;
@@ -14,7 +15,14 @@ type FieldProps = {
   compact?: boolean;
 };
 
-export const ROSES: Record<Detail, string> = { line: lineRose, shade: shadeRose, fill: fillRose };
+export const ROSES: Record<Style, string> = {
+  // Alguna hay que mostrar: la de en medio
+  unsure: shadeRose,
+  line: lineRose,
+  shade: shadeRose,
+  fill: fillRose,
+  realism: realismRose,
+};
 
 // El dibujo está a escala: 40 × 26 cm, junto a un celular de 15 cm
 const WIDTH_CM = 40;
@@ -55,8 +63,8 @@ export function SizeField({ quote, onChange, compact = false }: FieldProps) {
             15 cm
           </span>
         </div>
-        {/* Las tres rosas calzan una sobre otra: al cambiar el detalle, el dibujo se va entintando */}
-        {DETAILS.map((option) => (
+        {/* Las rosas calzan una sobre otra: al cambiar el estilo, el dibujo se va entintando */}
+        {STYLES.map((option) => (
           <img
             key={option}
             src={ROSES[option]}
@@ -90,31 +98,27 @@ export function SizeField({ quote, onChange, compact = false }: FieldProps) {
   );
 }
 
-export function DetailField({ quote, onChange, compact = false }: FieldProps) {
+// Solo en la portada. En el formulario es una lista: ahí todo debe caber a la vista
+export function StyleField({ quote, onChange }: Omit<FieldProps, "compact">) {
   return (
-    <fieldset className="flex flex-col gap-3">
-      <legend className={compact ? "sr-only" : "heading mb-3"}>¿Cuánto detalle?</legend>
-      <div className="grid grid-cols-3 gap-2.5">
-        {DETAILS.map((detail) => (
+    <fieldset>
+      <legend className="heading mb-3">¿Qué estilo?</legend>
+      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+        {STYLES.map((style) => (
           <Choice
-            key={detail}
+            key={style}
             name="detail"
-            checked={quote.detail === detail}
-            onChange={() => onChange({ ...quote, detail })}
-            className={
-              compact
-                ? "max-md:text-small max-md:min-h-11 max-md:flex-row max-md:gap-1 max-md:px-1 max-md:py-1"
-                : ""
-            }
+            checked={quote.detail === style}
+            onChange={() => onChange({ ...quote, detail: style })}
+            className={`text-center ${style === "unsure" ? "col-span-full" : "justify-start"}`}
           >
-            <img
-              src={ROSES[detail]}
-              alt=""
-              width={480}
-              height={480}
-              className={`max-w-full ${compact ? "w-6 md:w-16" : "w-24"}`}
-            />
-            {DETAIL_LABELS[detail]}
+            {style !== "unsure" && (
+              <img src={ROSES[style]} alt="" width={480} height={480} className="w-20 max-w-full" />
+            )}
+            <span>
+              {STYLE_LABELS[style]}
+              <span className="text-small block font-normal">{STYLE_HINTS[style]}</span>
+            </span>
           </Choice>
         ))}
       </div>

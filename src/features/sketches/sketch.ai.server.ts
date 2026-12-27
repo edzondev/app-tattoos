@@ -1,21 +1,23 @@
 import { env } from "cloudflare:workers";
 import * as z from "zod/mini";
 
-import type { Detail } from "@/features/requests/price";
+import type { Style } from "@/features/requests/price";
 import type { SketchInput } from "@/features/requests/request.schema";
 
 import { GATEWAY, IMAGE, MODEL, TIMEOUT_MS } from "./sketch.config";
 
 export type Idea = Omit<SketchInput, "turnstile">;
 
-const TECHNIQUES: Record<Detail, string> = {
+const TECHNIQUES: Record<Style, string> = {
+  unsure: "the one that suits the idea best",
   line: "fine, confident linework with open skin and no shading",
   shade: "linework with smooth, layered shading",
   fill: "dense shading and solid blacks with strong contrast",
+  realism: "tattoo realism, as described above",
 };
 
 // La idea va tal como la escribió la persona: el modelo entiende español.
-// El detalle elegido fija el precio, así que solo decide el estilo cuando la idea no lo dice
+// El estilo elegido fija el precio, así que solo decide la técnica cuando la idea no la dice
 export const describeSketch = ({ idea, quote: { cm, detail, color } }: Idea) =>
   `Create the finished design of a custom tattoo, at the level of a master tattoo artist.
 
@@ -27,7 +29,7 @@ ${idea}
 HOW TO READ IT
 - The idea outranks everything else in this brief. Draw every subject, pose, mood and style it names.
 - If it refers to a known painting, sculpture, myth, deity, saint or historical figure, work out which one, counting titles in Spanish, and depict that one faithfully: its iconic composition, pose, gaze, anatomy, wings or attributes, and lighting. Someone who knows the original must recognize it at first sight. Never swap it for a generic version.
-- If it asks for realism ("realista", "realismo", "retrato"), make it tattoo realism: lifelike anatomy and texture, continuous tones from deep black to bare paper, soft edges, light that models the form. No outlines, no engraving or hatching, no comic or flash look.
+- If it, or the technique below, asks for realism ("realista", "realismo", "retrato"), make it tattoo realism: lifelike anatomy and texture, continuous tones from deep black to bare paper, soft edges, light that models the form. No outlines, no engraving or hatching, no comic or flash look.
 - If it asks for words, copy the spelling exactly.
 - Do not add objects, symbols or text it does not mention.
 

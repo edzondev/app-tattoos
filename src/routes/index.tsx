@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { formatSoles } from "@/features/requests/labels";
 import { DEFAULT_QUOTE } from "@/features/requests/price";
-import { ColorField, DetailField, SizeField } from "@/features/requests/quote-fields";
+import { ColorField, StyleField, SizeField } from "@/features/requests/quote-fields";
 import { describePrice, Price } from "@/features/requests/quote-price";
 import { describeBusiness } from "@/features/settings/business";
 import { publicSettingsQuery } from "@/features/settings/settings.functions";
@@ -21,7 +21,7 @@ import { SITE_URL } from "@/lib/site";
 
 const TITLE = "Tatuajes en San Juan de Lurigancho con precio al instante | Inkyra";
 const DESCRIPTION =
-  "Elige el tamaño y el detalle de tu tatuaje y mira cuánto cuesta. El tatuador te confirma el precio y la fecha por WhatsApp. San Juan de Lurigancho, Lima.";
+  "Elige el tamaño y el estilo de tu tatuaje y mira cuánto cuesta. El tatuador te confirma el precio y la fecha por WhatsApp. San Juan de Lurigancho, Lima.";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context: { queryClient } }) => {
@@ -126,8 +126,8 @@ function Home() {
               Cotiza tu tatuaje en <Marked>un minuto</Marked>
             </h1>
             <p className="animate-rise max-w-[480px] text-lg [animation-delay:80ms] md:text-[21px]">
-              Elige tamaño y detalle y mira el rango al instante. El tatuador te confirma el precio
-              y la fecha por WhatsApp.
+              Elige tamaño y estilo y mira el rango al instante. El tatuador te confirma el precio y
+              la fecha por WhatsApp.
             </p>
             <BrushLink
               to="/cotizar"
@@ -163,7 +163,7 @@ function Home() {
             <SizeField quote={quote} onChange={setQuote} />
           </Card>
           <Card tone="orange">
-            <DetailField quote={quote} onChange={setQuote} />
+            <StyleField quote={quote} onChange={setQuote} />
             <ColorField quote={quote} onChange={setQuote} />
             <Price {...price} className="text-[72px] md:text-[clamp(72px,8vw,118px)]">
               {price.note}

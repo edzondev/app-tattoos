@@ -3,10 +3,10 @@ import * as z from "zod/mini";
 import { photoSchema } from "@/features/photos/photo.schema";
 import { accepted, cellphone, humanToken, idSchema, requiredText, whole } from "@/lib/schema";
 
-import { DETAILS, MIN_CM, OVER_MAX_CM, ZONES } from "./price";
+import { MIN_CM, OVER_MAX_CM, STYLES, ZONES } from "./price";
 
 const cm = whole(MIN_CM, OVER_MAX_CM);
-const detail = z.enum(DETAILS);
+const detail = z.enum(STYLES);
 const color = z.boolean();
 
 // Lo que la portada pasa al formulario por la dirección. Un valor raro se ignora

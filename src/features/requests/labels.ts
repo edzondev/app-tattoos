@@ -1,7 +1,7 @@
 import type { Fact } from "@/components/ui/facts";
 
-import { MAX_CM } from "./price";
-import type { Detail, PriceRange, Zone } from "./price";
+import { MAX_CM, STYLES } from "./price";
+import type { Detail, PriceRange, Style, Zone } from "./price";
 
 export const ZONE_LABELS: Record<Zone, string> = {
   forearm: "Antebrazo",
@@ -16,7 +16,24 @@ export const DETAIL_LABELS: Record<Detail, string> = {
   line: "Línea",
   shade: "Sombra",
   fill: "Relleno",
+  realism: "Realismo",
 };
+
+export const STYLE_LABELS: Record<Style, string> = { unsure: "No sé", ...DETAIL_LABELS };
+
+// Para quien no conoce las palabras del oficio
+export const STYLE_HINTS: Record<Style, string> = {
+  unsure: "Que decida el tatuador",
+  line: "Solo contornos",
+  shade: "Contornos con grises",
+  fill: "Mucho negro sólido",
+  realism: "Como foto o cuadro",
+};
+
+// "Línea: solo contornos"
+export const STYLE_OPTIONS = Object.fromEntries(
+  STYLES.map((style) => [style, `${STYLE_LABELS[style]}: ${STYLE_HINTS[style].toLowerCase()}`]),
+);
 
 // Espacios duros: ni el número ni su unidad quedan solos en otra línea
 export const formatSize = (cm: number) =>
@@ -51,7 +68,7 @@ type Described = Estimate & {
   zone: Zone;
   coverUp: boolean;
   cm: number | null;
-  detail: Detail | null;
+  detail: Style | null;
   color: boolean | null;
 };
 
@@ -62,7 +79,8 @@ export const describeRequest = (request: Described): Array<Fact> => {
     ["Zona", ZONE_LABELS[zone]],
     ["Tipo", coverUp && "Cover-up"],
     ["Tamaño", cm !== null && formatSize(cm)],
-    ["Detalle", detail && `${DETAIL_LABELS[detail]}, ${color ? "a color" : "solo negro"}`],
+    ["Estilo", detail && (detail === "unsure" ? "Por definir" : DETAIL_LABELS[detail])],
+    ["Color", color !== null && (color ? "A color" : "Solo negro")],
     ["Rango", formatEstimate(request)],
   ];
 };

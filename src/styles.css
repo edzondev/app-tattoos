@@ -113,7 +113,7 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "idea" "look" "sketch" "zone" "size" "contact";
 
-  /* Un cover-up se cotiza viéndolo: ni tamaño, ni detalle, ni boceto */
+  /* Un cover-up se cotiza viéndolo: ni tamaño, ni estilo, ni boceto */
   &[data-cover-up] {
     grid-template-areas: "idea" "zone" "contact";
   }
