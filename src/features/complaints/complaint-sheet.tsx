@@ -28,7 +28,7 @@ export function ComplaintSheet({ row, provider }: { row: Complaint; provider: Pr
     <>
       <div>
         <p className="font-bold">Libro de Reclamaciones</p>
-        <h2 className="text-[28px] md:text-[34px]">Hoja de Reclamación</h2>
+        <h2 className="heading">Hoja de Reclamación</h2>
         <p className="text-lg font-bold">{formatNumber(row)}</p>
         <p className="first-letter:uppercase">{formatFullDay(row.createdAt)}</p>
         <p className="mt-2">{describeProvider(provider).join(", ")}</p>
@@ -62,7 +62,7 @@ export function ComplaintSheet({ row, provider }: { row: Complaint; provider: Pr
 // Textos obligatorios al pie del formato oficial: no se reescriben
 export function LegalNotes() {
   return (
-    <div className="flex flex-col gap-2 text-[15px]">
+    <div className="text-small flex flex-col gap-2">
       <p>
         <strong>Reclamo:</strong> disconformidad relacionada a los productos o servicios.
       </p>

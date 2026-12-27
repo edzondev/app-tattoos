@@ -1,67 +1,77 @@
-import { z } from "zod";
+import * as z from "zod/mini";
+
+import { cellphone, optionalText, whole } from "@/lib/schema";
 
 import { DEFAULT_PRICING } from "../requests/price";
 
-const whole = (min: number, max: number) =>
-  z
-    .number("Falta un número.")
-    .int("Usa números enteros.")
-    .min(min, `El mínimo es ${min}.`)
-    .max(max, `El máximo es ${max}.`);
 const soles = whole(0, 20_000);
-const range = z
-  .object({ min: soles, max: soles })
-  .refine(({ min, max }) => min <= max, "En cada precio, el primero va más bajo que el segundo.");
+const range = z.object({ min: soles, max: soles }).check(
+  z.refine(({ min, max }) => min <= max, {
+    path: ["max"],
+    error: "En cada precio, el primero va más bajo que el segundo.",
+  }),
+);
 const ranges = z.tuple([range, range, range]);
-const text = z.string().trim().max(120);
 const phone = z
   .string()
-  .transform((value) => value.replaceAll(/\D/g, "").replace(/^51(?=\d{9}$)/, ""))
-  .pipe(z.string().regex(/^(9\d{8})?$/, "Los celulares tienen 9 números y empiezan con 9."));
+  .check(cellphone, z.regex(/^(9\d{8})?$/, "Los celulares tienen 9 números y empiezan con 9."));
 
 export const settingsSchema = z.object({
-  pricing: z
-    .object({
-      table: z.object({ line: ranges, shade: ranges, fill: ranges }),
-      colorPercent: whole(0, 200),
-    })
-    .default(DEFAULT_PRICING),
-  depositPercent: whole(1, 100).default(30),
-  depositMin: soles.default(50),
-  validDays: whole(1, 60).default(7),
-  // Sin horario ni Yape no se puede cotizar. Los pone el tatuador, no se inventan aquí
-  weekdays: z.array(whole(0, 6)).default([]),
-  hours: z
-    .array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/))
-    .transform((hours) => [...new Set(hours)].toSorted())
-    .default([]),
-  payHolder: text.default(""),
-  payNumber: phone.default(""),
-  artistName: text.default(""),
-  whatsapp: phone.default(""),
+  pricing: z.object({
+    table: z.object({ line: ranges, shade: ranges, fill: ranges }),
+    colorPercent: whole(0, 200),
+  }),
+  depositPercent: whole(1, 100),
+  depositMin: soles,
+  validDays: whole(1, 60),
+  weekdays: z.array(whole(0, 6)),
+  // Las casillas vacías se descartan
+  hours: z.pipe(
+    z.array(z.string().check(z.regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/))),
+    z.transform((hours: Array<string>) => [...new Set(hours)].filter(Boolean).toSorted()),
+  ),
+  payHolder: optionalText(),
+  payNumber: phone,
+  artistName: optionalText(),
+  whatsapp: phone,
   // Qué pasa con el adelanto si el cliente cancela. Lo decide el tatuador
-  cancelPolicy: z.string().trim().max(300, "Resúmelo: máximo 300 letras.").default(""),
+  cancelPolicy: optionalText(300),
   // El enlace "Pedir reseñas" de su ficha de Google
-  reviewUrl: z
-    .union([
-      z.literal(""),
-      z.url({ protocol: /^https$/, error: "El enlace de reseñas empieza con https://" }),
-    ])
-    .default(""),
+  reviewUrl: z.union(
+    [z.literal(""), z.url({ protocol: /^https$/ })],
+    "El enlace de reseñas empieza con https://",
+  ),
   // Solo la ve quien ya tiene su cita confirmada
-  address: text.default(""),
+  address: optionalText(),
   // Datos legales. Son públicos: van en la privacidad y en el Libro de Reclamaciones
-  legalName: text.default(""),
-  ruc: z
-    .string()
-    .trim()
-    .regex(/^((10|15|17|20)\d{9})?$/, "El RUC tiene 11 números.")
-    .default(""),
-  legalAddress: text.default(""),
-  email: z.union([z.literal(""), z.email("Escribe un correo válido.")]).default(""),
+  legalName: optionalText(),
+  ruc: z.string().check(z.trim(), z.regex(/^((10|15|17|20)\d{9})?$/, "El RUC tiene 11 números.")),
+  legalAddress: optionalText(),
+  email: z.union([z.literal(""), z.email()], "Escribe un correo válido."),
 });
 
-export type Settings = z.infer<typeof settingsSchema>;
+export type Settings = z.output<typeof settingsSchema>;
+
+// Sin horario ni Yape no se puede cotizar. Los pone el tatuador, no se inventan aquí
+export const DEFAULT_SETTINGS: Settings = {
+  pricing: DEFAULT_PRICING,
+  depositPercent: 30,
+  depositMin: 50,
+  validDays: 7,
+  weekdays: [],
+  hours: [],
+  payHolder: "",
+  payNumber: "",
+  artistName: "",
+  whatsapp: "",
+  cancelPolicy: "",
+  reviewUrl: "",
+  address: "",
+  legalName: "",
+  ruc: "",
+  legalAddress: "",
+  email: "",
+};
 
 export type Provider = Pick<Settings, "legalName" | "ruc" | "legalAddress" | "email">;
 
@@ -71,3 +81,6 @@ export const hasLegalData = ({ legalName, ruc, legalAddress, email }: Provider) 
 
 export const canQuote = ({ weekdays, hours, payHolder, payNumber }: Settings) =>
   weekdays.length > 0 && hours.length > 0 && payHolder !== "" && payNumber !== "";
+
+// Lo que hay en el formulario mientras se llena
+export type SettingsDraft = z.input<typeof settingsSchema>;

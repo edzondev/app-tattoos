@@ -1,6 +1,6 @@
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useState } from "react";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import oni from "@/assets/oni.webp";
 import { Alert } from "@/components/ui/alert";
@@ -10,7 +10,7 @@ import { authClient } from "@/features/auth/auth-client";
 import { getAdminName } from "@/features/auth/auth.functions";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: z.object({ error: z.string().optional().catch(undefined) }),
+  validateSearch: z.object({ error: z.optional(z.string()) }),
   beforeLoad: async () => {
     if (await getAdminName()) {
       throw redirect({ to: "/admin" });
@@ -25,19 +25,15 @@ export const Route = createFileRoute("/login")({
 
 function Login() {
   const { error } = Route.useSearch();
-  const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle");
-
-  async function enter() {
-    setStatus("loading");
-    const result = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: "/admin",
-      errorCallbackURL: "/login",
-    });
-    if (result.error) {
-      setStatus("failed");
-    }
-  }
+  const enter = useMutation({
+    mutationFn: () =>
+      authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/admin",
+        errorCallbackURL: "/login",
+        fetchOptions: { throw: true },
+      }),
+  });
 
   return (
     <main className="flex min-h-dvh flex-col gap-2.5 p-2.5 md:flex-row md:gap-4 md:p-6">
@@ -65,14 +61,15 @@ function Login() {
               Entra con tu cuenta de Google. No hay contraseña que recordar.
             </p>
           )}
-          {status === "failed" && (
+          {enter.isError && (
             <Alert title="No pudimos abrir Google">
               Revisa tu internet y vuelve a tocar el botón.
             </Alert>
           )}
           <BrushButton
-            onClick={enter}
-            disabled={status === "loading"}
+            onClick={() => enter.mutate()}
+            // Tras responder, el navegador todavía está yendo a Google
+            disabled={enter.isPending || enter.isSuccess}
             className="mt-auto min-h-[78px] w-full md:mt-0 md:min-h-[84px] md:w-auto md:px-16"
           >
             {error ? "Usar otra cuenta" : "Entrar con Google"}

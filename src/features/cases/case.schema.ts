@@ -1,33 +1,31 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 
-export const caseIdSchema = z.number().int().positive();
+import { idSchema, whole } from "@/lib/schema";
 
-const soles = z
-  .number("Escribe un número.")
-  .int("Sin céntimos.")
-  .min(1, "Escribe un número.")
-  .max(20_000);
+const soles = whole(1, 20_000);
 
 export const quoteSchema = z
   .object({
-    id: caseIdSchema,
+    id: idSchema,
     price: soles,
     deposit: soles,
-    dates: z.array(z.date()).min(1, "Propón al menos una fecha.").max(3),
+    dates: z.array(z.date()).check(z.minLength(1, "Propón al menos una fecha."), z.maxLength(3)),
   })
-  .refine(({ price, deposit }) => deposit <= price, {
-    path: ["deposit"],
-    message: "El adelanto no puede ser mayor que el precio.",
-  })
-  .refine(({ dates }) => new Set(dates.map((date) => date.getTime())).size === dates.length, {
-    path: ["dates"],
-    message: "Repetiste una fecha. Cambia una.",
-  });
+  .check(
+    z.refine(({ price, deposit }) => deposit <= price, {
+      path: ["deposit"],
+      error: "El adelanto no puede ser mayor que el precio.",
+    }),
+    z.refine(({ dates }) => new Set(dates.map(Number)).size === dates.length, {
+      path: ["dates"],
+      error: "Repetiste una fecha. Cambia una.",
+    }),
+  );
 
-export const CASE_ACTIONS = ["remind", "arrived", "missing", "finish", "close"] as const;
+const CASE_ACTIONS = ["remind", "arrived", "missing", "finish", "close"] as const;
 
-export const caseActionSchema = z.object({ id: caseIdSchema, action: z.enum(CASE_ACTIONS) });
+export const caseActionSchema = z.object({ id: idSchema, action: z.enum(CASE_ACTIONS) });
 
 export type CaseAction = (typeof CASE_ACTIONS)[number];
 
-export const moveSchema = z.object({ id: caseIdSchema, date: z.date() });
+export const moveSchema = z.object({ id: idSchema, date: z.date() });

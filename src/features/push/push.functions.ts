@@ -1,3 +1,4 @@
+import { queryOptions } from "@tanstack/react-query";
 import { env } from "cloudflare:workers";
 
 import { db } from "@/db";
@@ -8,6 +9,11 @@ import { pushSubscriptionSchema } from "./push.schema";
 import { sendPush } from "./push.server";
 
 export const getVapidPublicKey = adminFn().handler(() => env.VAPID_PUBLIC_KEY);
+
+export const vapidKeyQuery = queryOptions({
+  queryKey: ["vapid-key"],
+  queryFn: () => getVapidPublicKey(),
+});
 
 export const savePushSubscription = adminFn({ method: "POST" })
   .validator(pushSubscriptionSchema)

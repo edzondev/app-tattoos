@@ -1,22 +1,21 @@
+import { queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestIP } from "@tanstack/react-start/server";
 import { waitUntil } from "cloudflare:workers";
 
 import { adminFn } from "@/features/auth/auth.functions";
 import { notify } from "@/features/push/notify.server";
-import { isHuman } from "@/features/requests/turnstile.server";
+import { assertHuman } from "@/features/turnstile/turnstile.server";
 import { formatDay } from "@/lib/lima";
 
 import { answerSchema, complaintSchema } from "./complaint.schema";
+import type { ComplaintDraft } from "./complaint.schema";
 import { answerComplaint, createComplaint, readComplaints } from "./complaint.server";
 
 // Pública. Devuelve la hoja completa para que la persona la imprima
 export const submitComplaint = createServerFn({ method: "POST" })
-  .validator((form: FormData) => complaintSchema.parse(Object.fromEntries(form)))
+  .validator((draft: ComplaintDraft) => complaintSchema.parse(draft))
   .handler(async ({ data }) => {
-    if (!(await isHuman(data["cf-turnstile-response"], getRequestIP()))) {
-      throw new Error("Turnstile rechazó el envío");
-    }
+    await assertHuman(data.turnstile);
     const saved = await createComplaint(data);
     waitUntil(
       notify({
@@ -29,6 +28,11 @@ export const submitComplaint = createServerFn({ method: "POST" })
   });
 
 export const getComplaints = adminFn().handler(readComplaints);
+
+export const complaintsQuery = queryOptions({
+  queryKey: ["complaints"],
+  queryFn: () => getComplaints(),
+});
 
 export const respondComplaint = adminFn({ method: "POST" })
   .validator(answerSchema)

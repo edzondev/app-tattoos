@@ -1,4 +1,5 @@
-import { useAction } from "@/lib/use-action";
+import { useMutation } from "@tanstack/react-query";
+
 import { whatsappUrl } from "@/lib/whatsapp";
 
 import { updateCase } from "./case.functions";
@@ -8,26 +9,18 @@ import { actionMessage } from "./messages";
 
 // Guarda y recién entonces abre WhatsApp con el texto escrito:
 // si no se pudo guardar, el cliente no recibe un mensaje que no es cierto
-export function useSaveThenWrite() {
-  const { run, busy, failed } = useAction();
-
-  async function save(work: () => Promise<void>, whatsapp: { number: string; text: string }) {
-    if (await run(work)) {
-      window.location.assign(whatsappUrl(whatsapp.number, whatsapp.text));
-    }
-  }
-
-  return { save, busy, failed };
-}
+export const useSaveThenWrite = (whatsapp: string) =>
+  useMutation({
+    mutationFn: ({ save }: { save: () => Promise<void>; text: string }) => save(),
+    onSuccess: (_, { text }) => window.location.assign(whatsappUrl(whatsapp, text)),
+  });
 
 export function useCaseAction(row: Case, artistName: string) {
-  const { run, busy, failed } = useAction();
-
-  async function act(action: CaseAction) {
-    if (await run(() => updateCase({ data: { id: row.id, action } }))) {
-      window.location.assign(whatsappUrl(row.whatsapp, actionMessage(action, row, artistName)));
-    }
-  }
-
-  return { act, busy, failed };
+  const { mutate, isPending, isError } = useSaveThenWrite(row.whatsapp);
+  const act = (action: CaseAction) =>
+    mutate({
+      save: () => updateCase({ data: { id: row.id, action } }),
+      text: actionMessage(action, row, artistName),
+    });
+  return { act, isPending, isError };
 }

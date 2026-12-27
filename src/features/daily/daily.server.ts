@@ -6,9 +6,8 @@ import { readInbox } from "@/features/cases/case.server";
 import { deletePhotos } from "@/features/photos/photos.server";
 import { notify } from "@/features/push/notify.server";
 import { firstName } from "@/features/requests/labels";
-import { formatTime, toDay } from "@/lib/lima";
+import { DAY_MS, formatTime, toDay } from "@/lib/lima";
 
-const DAY_MS = 86_400_000;
 const KEEP_DAYS = 90;
 // Los que nadie envió. Más de un mes: hasta entonces cuentan para el tope mensual
 const UNSENT_SKETCH_DAYS = 32;

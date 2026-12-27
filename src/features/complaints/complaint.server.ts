@@ -18,7 +18,7 @@ export type Complaint = ReturnType<typeof withDeadline>;
 
 export async function createComplaint({
   confirmed: _confirmed,
-  "cf-turnstile-response": _token,
+  turnstile: _turnstile,
   ...values
 }: ComplaintInput) {
   return withDeadline(await db.insert(complaint).values(values).returning().get());

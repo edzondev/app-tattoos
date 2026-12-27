@@ -1,29 +1,38 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { AdminHeading } from "@/components/admin-heading";
-import { Button, ButtonAnchor, ButtonLink } from "@/components/ui/button";
+import { NotReadyCard } from "@/components/setup-card";
+import { Button, ButtonAnchor } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Facts } from "@/components/ui/facts";
 import { CaseFailure } from "@/features/cases/case-card";
-import { getCase, moveCase } from "@/features/cases/case.functions";
+import { caseQuery, moveCase } from "@/features/cases/case.functions";
 import type { CaseDetail } from "@/features/cases/case.server";
 import { helloMessage, movedMessage } from "@/features/cases/messages";
-import { QuoteForm, SlotSelect } from "@/features/cases/quote-form";
+import { QuoteForm } from "@/features/cases/quote-form";
+import { SlotSelect } from "@/features/cases/slot-select";
 import { useCaseAction, useSaveThenWrite } from "@/features/cases/use-case-action";
-import { describeRequest, firstName, formatCode, formatSoles } from "@/features/requests/labels";
-import { SketchImage } from "@/features/sketches/sketch-image";
+import {
+  describeRequest,
+  firstName,
+  formatBalance,
+  formatCode,
+  formatSoles,
+} from "@/features/requests/labels";
+import { SketchLink } from "@/features/sketches/sketch-image";
 import { formatAgo, formatDateTime } from "@/lib/lima";
+import { idSchema } from "@/lib/schema";
 import { whatsappUrl } from "@/lib/whatsapp";
 
 export const Route = createFileRoute("/admin/solicitudes/$id")({
-  loader: async ({ params }) => {
-    const id = Number(params.id);
-    const found = Number.isInteger(id) && id > 0 ? await getCase({ data: id }) : null;
-    if (!found) {
+  params: { parse: ({ id }) => ({ id: Number(id) }), stringify: ({ id }) => ({ id: String(id) }) },
+  loader: ({ context, params: { id } }) => {
+    if (!idSchema.safeParse(id).success) {
       throw notFound();
     }
-    return found;
+    return context.queryClient.ensureQueryData(caseQuery(id));
   },
   component: CasePage,
   notFoundComponent: () => (
@@ -32,7 +41,8 @@ export const Route = createFileRoute("/admin/solicitudes/$id")({
 });
 
 function CasePage() {
-  const row = Route.useLoaderData();
+  const { id } = Route.useParams();
+  const { data: row } = useSuspenseQuery(caseQuery(id));
   const { status, name, price, deposit } = row;
   const isQuotable = status === "new" || status === "quoted" || status === "closed";
   const isOpen = status !== "done" && status !== "closed";
@@ -56,8 +66,8 @@ function CasePage() {
             <Facts
               facts={[
                 ...describeRequest(row),
-                ...(price === null ? [] : [["Precio", formatSoles(price)] satisfies Fact]),
-                ...(deposit === null ? [] : [["Adelanto", formatSoles(deposit)] satisfies Fact]),
+                ["Precio", price !== null && formatSoles(price)],
+                ["Adelanto", deposit !== null && formatSoles(deposit)],
               ]}
             />
             <ButtonAnchor
@@ -71,13 +81,7 @@ function CasePage() {
         <div className="flex flex-col gap-2.5 lg:gap-4">
           {row.startsAt && isOpen && <Appointment row={row} startsAt={row.startsAt} />}
           {isQuotable && row.ready && <QuoteForm key={row.statusAt.getTime()} row={row} />}
-          {isQuotable && !row.ready && (
-            <Card tone="sand" className="items-start">
-              <h2 className="text-[28px]">Antes de cotizar</h2>
-              <p>Pon tus días, tus horas y tu Yape. Sin eso no hay fechas ni a dónde pagar.</p>
-              <ButtonLink to="/admin/ajustes">Ir a Ajustes</ButtonLink>
-            </Card>
-          )}
+          {isQuotable && !row.ready && <NotReadyCard />}
           {isOpen && <CloseCase row={row} />}
         </div>
       </div>
@@ -85,14 +89,12 @@ function CasePage() {
   );
 }
 
-type Fact = [string, string];
-
 function Pictures({ row: { id, name, sketch, hasPhoto, coverUp, workId } }: { row: CaseDetail }) {
   return (
     <>
       {sketch && (
         <>
-          <SketchImage token={sketch} />
+          <SketchLink token={sketch} />
           <p className="font-bold">Así imagina su idea. Lo dibujó una IA</p>
         </>
       )}
@@ -101,7 +103,7 @@ function Pictures({ row: { id, name, sketch, hasPhoto, coverUp, workId } }: { ro
           <img
             src={`/admin/fotos/${id}`}
             alt={coverUp ? "El tatuaje que quiere tapar" : `Foto que mandó ${firstName(name)}`}
-            className="max-h-[420px] w-full rounded-[20px] object-contain"
+            className="rounded-inner max-h-[420px] w-full object-contain"
           />
         </a>
       )}
@@ -110,7 +112,7 @@ function Pictures({ row: { id, name, sketch, hasPhoto, coverUp, workId } }: { ro
           <img
             src={`/trabajos/${workId}`}
             alt="Tu trabajo"
-            className="size-24 rounded-[18px] object-cover"
+            className="rounded-inner size-24 object-cover"
           />
           <p className="font-bold">Quiere algo como este trabajo tuyo</p>
         </div>
@@ -120,14 +122,14 @@ function Pictures({ row: { id, name, sketch, hasPhoto, coverUp, workId } }: { ro
 }
 
 function Appointment({ row, startsAt }: { row: CaseDetail; startsAt: Date }) {
-  const { act, busy, failed } = useCaseAction(row, row.artistName);
-  const mover = useSaveThenWrite();
+  const { act, isPending, isError } = useCaseAction(row, row.artistName);
+  const mover = useSaveThenWrite(row.whatsapp);
   const [chosen, setChosen] = useState<Date>();
   const target = chosen ?? row.suggestedDates[0];
 
   const move = (date: Date) =>
-    mover.save(() => moveCase({ data: { id: row.id, date } }), {
-      number: row.whatsapp,
+    mover.mutate({
+      save: () => moveCase({ data: { id: row.id, date } }),
       text: movedMessage({ ...row, startsAt: date }, row.artistName),
     });
 
@@ -138,9 +140,9 @@ function Appointment({ row, startsAt }: { row: CaseDetail; startsAt: Date }) {
         {row.status === "booked" ? (
           <>
             <p className="text-lg">
-              Cóbrale <strong>{formatSoles((row.price ?? 0) - (row.deposit ?? 0))}</strong>
+              Cóbrale <strong>{formatBalance(row)}</strong>
             </p>
-            <Button onClick={() => act("finish")} disabled={busy}>
+            <Button onClick={() => act("finish")} disabled={isPending}>
               Terminado
             </Button>
           </>
@@ -150,25 +152,25 @@ function Appointment({ row, startsAt }: { row: CaseDetail; startsAt: Date }) {
               Dice que yapeó <strong>{formatSoles(row.deposit ?? 0)}</strong>
             </p>
             <div className="flex gap-2 *:flex-1">
-              <Button onClick={() => act("arrived")} disabled={busy}>
+              <Button onClick={() => act("arrived")} disabled={isPending}>
                 Sí llegó
               </Button>
-              <Button kind="line" onClick={() => act("missing")} disabled={busy}>
+              <Button kind="line" onClick={() => act("missing")} disabled={isPending}>
                 No llegó
               </Button>
             </div>
           </>
         )}
-        {failed && <CaseFailure />}
+        {isError && <CaseFailure />}
       </Card>
       {target && (
         <Card>
           <h2 className="text-[28px]">Cambiar la fecha</h2>
           <SlotSelect label="Fecha nueva" slots={row.slots} value={target} onChange={setChosen} />
-          <Button kind="line" onClick={() => move(target)} disabled={mover.busy}>
+          <Button kind="line" onClick={() => move(target)} disabled={mover.isPending}>
             Cambiar y avisarle
           </Button>
-          {mover.failed && <CaseFailure />}
+          {mover.isError && <CaseFailure />}
         </Card>
       )}
     </>
@@ -176,7 +178,7 @@ function Appointment({ row, startsAt }: { row: CaseDetail; startsAt: Date }) {
 }
 
 function CloseCase({ row }: { row: CaseDetail }) {
-  const { act, busy, failed } = useCaseAction(row, row.artistName);
+  const { act, isPending, isError } = useCaseAction(row, row.artistName);
   const [asking, setAsking] = useState(false);
   const label = row.startsAt ? "Cancelar la cita" : "No puedo hacerlo";
 
@@ -188,7 +190,7 @@ function CloseCase({ row }: { row: CaseDetail }) {
             Se cierra el caso y se abre WhatsApp para que le expliques el motivo.
           </p>
           <div className="flex gap-2 *:flex-1">
-            <Button onClick={() => act("close")} disabled={busy}>
+            <Button onClick={() => act("close")} disabled={isPending}>
               Sí, cerrar
             </Button>
             <Button kind="line" onClick={() => setAsking(false)}>
@@ -201,7 +203,7 @@ function CloseCase({ row }: { row: CaseDetail }) {
           {label}
         </Button>
       )}
-      {failed && <CaseFailure />}
+      {isError && <CaseFailure />}
     </>
   );
 }

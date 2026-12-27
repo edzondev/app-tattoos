@@ -1,23 +1,23 @@
+import { queryOptions } from "@tanstack/react-query";
+import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestIP } from "@tanstack/react-start/server";
 import { waitUntil } from "cloudflare:workers";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { notify } from "@/features/push/notify.server";
+import { assertHuman } from "@/features/turnstile/turnstile.server";
+import { fromFormData } from "@/lib/form-data";
 import { formatDateTime } from "@/lib/lima";
 
 import { formatSoles, ZONE_LABELS } from "./labels";
 import { requestSchema } from "./request.schema";
 import { askNewDates, claimDeposit, createRequest, findRequest } from "./request.server";
-import { isHuman } from "./turnstile.server";
 
 // Pública. Devuelve el enlace privado de la solicitud
 export const submitRequest = createServerFn({ method: "POST" })
-  .validator((form: FormData) => requestSchema.parse(Object.fromEntries(form)))
+  .validator((form: FormData) => fromFormData(requestSchema, form))
   .handler(async ({ data }) => {
-    if (!(await isHuman(data["cf-turnstile-response"], getRequestIP()))) {
-      throw new Error("Turnstile rechazó el envío");
-    }
+    await assertHuman(data.turnstile);
     const token = await createRequest(data);
     waitUntil(
       notify({
@@ -32,7 +32,16 @@ export const submitRequest = createServerFn({ method: "POST" })
 // Pública. La firma del enlace es la llave
 export const getRequest = createServerFn()
   .validator(z.string())
-  .handler(({ data: token }) => findRequest(token));
+  .handler(async ({ data: token }) => {
+    const found = await findRequest(token);
+    if (!found) {
+      throw notFound();
+    }
+    return found;
+  });
+
+export const requestQuery = (token: string) =>
+  queryOptions({ queryKey: ["request", token], queryFn: () => getRequest({ data: token }) });
 
 // Pública. "Ya yapeé": aparta la fecha y avisa al tatuador. Devuelve `false` si se la ganaron
 export const claimRequest = createServerFn({ method: "POST" })

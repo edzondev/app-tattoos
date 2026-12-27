@@ -1,4 +1,4 @@
-import { env, exports } from "cloudflare:workers";
+import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,16 +7,14 @@ import { complaint, request, settings } from "@/db/schema";
 import { deleteOldRecords } from "@/features/daily/daily.server";
 import { DEFAULT_PRICING } from "@/features/requests/price";
 import { describeBusiness } from "@/features/settings/business";
-import { settingsSchema } from "@/features/settings/settings.schema";
+import { DEFAULT_SETTINGS } from "@/features/settings/settings.schema";
 import { writeSettings } from "@/features/settings/settings.server";
+import { open, post } from "@/test/post";
 
 import { submitComplaint } from "./complaint.functions";
 import { complaintSchema } from "./complaint.schema";
 import { answerComplaint, createComplaint, readComplaints } from "./complaint.server";
 import { answerMailUrl, formatNumber } from "./labels";
-
-const ORIGIN = "http://localhost:5173";
-const headers = { host: "localhost:5173", origin: ORIGIN };
 
 const VALID = {
   kind: "claim",
@@ -29,8 +27,10 @@ const VALID = {
   description: "Tatuaje en el antebrazo",
   detail: "La cita se canceló",
   demand: "Que devuelvan el adelanto",
-  confirmed: "true",
-  "cf-turnstile-response": "comprobante",
+  confirmed: true,
+  turnstile: "comprobante",
+  guardian: "",
+  item: "service",
 };
 
 const LEGAL = {
@@ -41,20 +41,9 @@ const LEGAL = {
 };
 const READY = { weekdays: [6], hours: ["10:00"], payHolder: "Prueba", payNumber: "912345678" };
 
-function submit(changes: Record<string, string> = {}) {
-  const body = new FormData();
-  for (const [name, value] of Object.entries({ ...VALID, ...changes })) {
-    body.set(name, value);
-  }
-  return exports.default.fetch(ORIGIN + submitComplaint.url, {
-    method: "POST",
-    headers: { ...headers, "x-tsr-serverFn": "true" },
-    body,
-  });
-}
+const submit = (changes: object = {}) => post(submitComplaint.url, { ...VALID, ...changes });
 
-const page = async (path: string) =>
-  (await exports.default.fetch(ORIGIN + path, { headers })).text();
+const page = async (path: string) => (await open(path)).text();
 
 let human = true;
 
@@ -79,7 +68,7 @@ describe("Libro de Reclamaciones", () => {
   });
 
   it.each([
-    ["sin el conforme", { confirmed: "" }],
+    ["sin el conforme", { confirmed: false }],
     ["sin correo", { email: "" }],
     ["sin documento", { document: "12" }],
     ["sin pedido", { demand: "" }],
@@ -150,14 +139,19 @@ describe("borrado a los 2 años", () => {
 
 describe("salida en buscadores", () => {
   it("se oculta mientras falten los datos legales", async () => {
-    await writeSettings(settingsSchema.parse(READY));
+    await writeSettings({ ...DEFAULT_SETTINGS, ...READY });
     const html = await page("/");
     expect(html).toContain('content="noindex"');
     expect(html).not.toContain("application/ld+json");
   });
 
   it("aparece cuando todo está completo y dice quién responde", async () => {
-    await writeSettings(settingsSchema.parse({ ...READY, ...LEGAL, address: "Dirección privada" }));
+    await writeSettings({
+      ...DEFAULT_SETTINGS,
+      ...READY,
+      ...LEGAL,
+      address: "Dirección privada",
+    });
     const html = await page("/");
     expect(html).not.toContain('content="noindex"');
     expect(html).toContain("application/ld+json");

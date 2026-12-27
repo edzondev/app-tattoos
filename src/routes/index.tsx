@@ -1,3 +1,4 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -10,17 +11,12 @@ import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { formatSoles } from "@/features/requests/labels";
 import { DEFAULT_QUOTE } from "@/features/requests/price";
-import {
-  ColorField,
-  describePrice,
-  DetailField,
-  priceKey,
-  SizeField,
-} from "@/features/requests/quote-fields";
+import { ColorField, DetailField, SizeField } from "@/features/requests/quote-fields";
+import { describePrice, Price } from "@/features/requests/quote-price";
 import { describeBusiness } from "@/features/settings/business";
-import { getPublicSettings } from "@/features/settings/settings.functions";
+import { publicSettingsQuery } from "@/features/settings/settings.functions";
 import { WorkGallery } from "@/features/works/work-gallery";
-import { getWorks } from "@/features/works/work.functions";
+import { worksQuery } from "@/features/works/work.functions";
 import { SITE_URL } from "@/lib/site";
 
 const TITLE = "Tatuajes en San Juan de Lurigancho con precio al instante | Inkyra";
@@ -28,9 +24,13 @@ const DESCRIPTION =
   "Elige el tamaño y el detalle de tu tatuaje y mira cuánto cuesta. El tatuador te confirma el precio y la fecha por WhatsApp. San Juan de Lurigancho, Lima.";
 
 export const Route = createFileRoute("/")({
-  loader: async () => {
-    const [settings, works] = await Promise.all([getPublicSettings(), getWorks()]);
-    return { settings, works };
+  loader: async ({ context: { queryClient } }) => {
+    const [settings] = await Promise.all([
+      queryClient.ensureQueryData(publicSettingsQuery),
+      queryClient.ensureQueryData(worksQuery),
+    ]);
+    // Lo que usa `head`
+    return { settings };
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -96,8 +96,9 @@ const questions = ({ depositPercent, depositMin }: Deposit) => [
 
 function Home() {
   const [quote, setQuote] = useState(DEFAULT_QUOTE);
-  const { settings, works } = Route.useLoaderData();
-  const { price, note } = describePrice(quote, settings.pricing);
+  const { data: settings } = useSuspenseQuery(publicSettingsQuery);
+  const { data: works } = useSuspenseQuery(worksQuery);
+  const price = describePrice(quote, settings.pricing);
 
   return (
     <>
@@ -139,7 +140,7 @@ function Home() {
               {perks(settings).map(({ icon, text }) => (
                 <li
                   key={icon}
-                  className="border-ink font-display flex min-h-12 items-center gap-2.5 rounded-[18px] border-2 pr-[18px] pl-3 text-lg uppercase"
+                  className="border-ink font-display rounded-inner flex min-h-12 items-center gap-2.5 border-2 pr-[18px] pl-3 text-lg uppercase"
                 >
                   <Icon name={icon} className="size-[30px]" />
                   {text}
@@ -164,16 +165,9 @@ function Home() {
           <Card tone="orange">
             <DetailField quote={quote} onChange={setQuote} />
             <ColorField quote={quote} onChange={setQuote} />
-            <div aria-live="polite">
-              <p className="font-semibold md:text-lg">Rango estimado</p>
-              <p
-                key={priceKey(quote)}
-                className="appear font-display text-[72px] leading-[1.1] whitespace-nowrap uppercase md:text-[clamp(72px,8vw,118px)]"
-              >
-                {price}
-              </p>
-              <p>{note}</p>
-            </div>
+            <Price {...price} className="text-[72px] md:text-[clamp(72px,8vw,118px)]">
+              {price.note}
+            </Price>
             <BrushLink
               to="/cotizar"
               search={quote}
@@ -240,7 +234,7 @@ function Home() {
         </div>
       </main>
       <SiteFooter />
-      <div className="bg-ink border-edge sticky bottom-0 z-10 border-t-2 px-3 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
+      <div className="bottom-bar md:hidden">
         <BrushLink to="/cotizar" search={quote} className="min-h-[72px] w-full">
           Ver mi precio
         </BrushLink>

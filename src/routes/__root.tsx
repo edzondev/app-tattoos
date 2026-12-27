@@ -1,11 +1,12 @@
-import { createRootRoute, HeadContent, Link, Scripts } from "@tanstack/react-router";
+import type { QueryClient } from "@tanstack/react-query";
+import { createRootRouteWithContext, HeadContent, Link, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { SITE_URL } from "@/lib/site";
 
 import styles from "@/styles.css?url";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },

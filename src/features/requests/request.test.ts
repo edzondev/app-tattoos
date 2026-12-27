@@ -1,13 +1,12 @@
-import { env, exports } from "cloudflare:workers";
+import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
 import { request } from "@/db/schema";
+import { toFormData } from "@/lib/form-data";
+import { open, post, readToken } from "@/test/post";
 
 import { submitRequest } from "./request.functions";
-
-const ORIGIN = "http://localhost:5173";
-const headers = { host: "localhost:5173", origin: ORIGIN };
 
 // PNG real de 1 × 1
 const PNG = Uint8Array.fromBase64(
@@ -17,35 +16,19 @@ const PNG = Uint8Array.fromBase64(
 const VALID = {
   idea: "Una rosa con espinas",
   zone: "forearm",
-  cm: "12",
-  detail: "line",
-  color: "false",
+  quote: { cm: 12, detail: "line", color: false },
+  coverUp: false,
+  sketch: "",
   name: "Rosa Prueba",
   whatsapp: "+51 987 654 321",
-  consent: "true",
-  "cf-turnstile-response": "comprobante",
+  consent: true,
+  turnstile: "comprobante",
 };
 
-// Envía el formulario como lo haría cualquiera desde fuera, sin pasar por la página
-function submit(changes: Record<string, string | File> = {}, extra: Record<string, string> = {}) {
-  const body = new FormData();
-  for (const [name, value] of Object.entries({ ...VALID, ...changes })) {
-    body.set(name, value);
-  }
-  return exports.default.fetch(ORIGIN + submitRequest.url, {
-    method: "POST",
-    headers: { ...headers, "x-tsr-serverFn": "true", ...extra },
-    body,
-  });
-}
+const submit = (changes: object = {}, headers?: Record<string, string>) =>
+  post(submitRequest.url, toFormData({ ...VALID, ...changes }), headers);
 
-const open = (token: string) => exports.default.fetch(`${ORIGIN}/s/${token}`, { headers });
-
-// Start responde 200 también en los errores: lo que cuenta es si entregó un enlace
-const readToken = async (response: Response) => {
-  const [token] = /\d+-[\w-]{43}/.exec(await response.text()) ?? [];
-  return token ?? "";
-};
+const openLink = (token: string) => open(`/s/${token}`);
 
 let human = true;
 
@@ -62,7 +45,7 @@ afterEach(async () => {
 
 describe("enviar una solicitud", () => {
   it("la guarda, calcula el rango en el servidor y devuelve un enlace que abre", async () => {
-    const response = await submit({ priceMin: "1", priceMax: "1" });
+    const response = await submit({ priceMin: 1, priceMax: 1 });
     expect(response.status).toBe(200);
 
     const [saved] = await db.select().from(request);
@@ -76,7 +59,7 @@ describe("enviar una solicitud", () => {
     // De esta fecha dependen el "hace 5 min" del panel y el borrado a los 2 años
     expect(Date.now() - (saved?.statusAt.getTime() ?? 0)).toBeLessThan(60_000);
 
-    const page = await open(await readToken(response));
+    const page = await openLink(await readToken(response));
     expect(page.status).toBe(200);
     expect(page.headers.get("cache-control")).toBe("private, no-store");
     const html = await page.text();
@@ -93,17 +76,17 @@ describe("enviar una solicitud", () => {
   });
 
   it("no guarda tamaño ni rango en un cover-up", async () => {
-    await submit({ coverUp: "true", photo: new File([PNG], "a.png", { type: "image/png" }) });
+    await submit({ coverUp: true, photo: new File([PNG], "a.png", { type: "image/png" }) });
     const [saved] = await db.select().from(request);
     expect(saved).toMatchObject({ coverUp: true, cm: null, priceMin: null, priceMax: null });
   });
 
   it.each([
-    ["sin consentimiento", { consent: "" }],
+    ["sin consentimiento", { consent: false }],
     ["con un WhatsApp incompleto", { whatsapp: "98765" }],
     ["con una zona inventada", { zone: "cara" }],
-    ["con un tamaño imposible", { cm: "500" }],
-    ["un cover-up sin foto", { coverUp: "true" }],
+    ["con un tamaño imposible", { quote: { ...VALID.quote, cm: 500 } }],
+    ["un cover-up sin foto", { coverUp: true }],
     ["con un archivo que no es una foto", { photo: new File(["<svg/>"], "a.png") }],
   ])("rechaza el envío %s", async (_, changes) => {
     expect(await readToken(await submit(changes))).toBe("");
@@ -113,7 +96,7 @@ describe("enviar una solicitud", () => {
   it("rechaza a quien no pasa Turnstile", async () => {
     human = false;
     expect(await readToken(await submit())).toBe("");
-    expect(await readToken(await submit({ "cf-turnstile-response": "" }))).toBe("");
+    expect(await readToken(await submit({ turnstile: "" }))).toBe("");
     expect(await db.$count(request)).toBe(0);
   });
 
@@ -131,7 +114,7 @@ describe("enlace privado", () => {
     const signature = second.slice(second.indexOf("-") + 1);
 
     for (const token of [id, `${id}-${signature}`, `${id}-${"A".repeat(43)}`, `INK-${id}`]) {
-      const response = await open(token);
+      const response = await openLink(token);
       expect(response.status, token).toBe(404);
       expect(await response.text()).not.toContain("Una rosa con espinas");
     }

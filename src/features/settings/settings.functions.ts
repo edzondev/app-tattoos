@@ -1,3 +1,4 @@
+import { queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 
 import { adminFn } from "@/features/auth/auth.functions";
@@ -6,6 +7,8 @@ import { canQuote, hasLegalData, settingsSchema } from "./settings.schema";
 import { readSettings, writeSettings } from "./settings.server";
 
 export const getSettings = adminFn().handler(readSettings);
+
+export const settingsQuery = queryOptions({ queryKey: ["settings"], queryFn: () => getSettings() });
 
 export const saveSettings = adminFn({ method: "POST" })
   .validator(settingsSchema)
@@ -25,8 +28,15 @@ export const getPublicSettings = createServerFn().handler(async () => {
   };
 });
 
+export const publicSettingsQuery = queryOptions({
+  queryKey: ["public-settings"],
+  queryFn: () => getPublicSettings(),
+});
+
 // Pública: la ley pide decir quién es el responsable
 export const getProvider = createServerFn().handler(async () => {
   const { legalName, ruc, legalAddress, email } = await readSettings();
   return { legalName, ruc, legalAddress, email };
 });
+
+export const providerQuery = queryOptions({ queryKey: ["provider"], queryFn: () => getProvider() });

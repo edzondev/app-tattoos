@@ -1,14 +1,15 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Card } from "@/components/ui/card";
 import { describeProvider } from "@/features/complaints/labels";
-import { getProvider } from "@/features/settings/settings.functions";
+import { providerQuery } from "@/features/settings/settings.functions";
 import type { Provider } from "@/features/settings/settings.schema";
 
 export const Route = createFileRoute("/privacidad")({
-  loader: () => getProvider(),
+  loader: ({ context }) => context.queryClient.ensureQueryData(providerQuery),
   head: () => ({
     meta: [{ title: "Política de privacidad, Inkyra" }, { name: "robots", content: "noindex" }],
   }),
@@ -57,7 +58,7 @@ const sections = (provider: Provider) => [
 ];
 
 function Privacy() {
-  const provider = Route.useLoaderData();
+  const { data: provider } = useSuspenseQuery(providerQuery);
   return (
     <>
       <SiteHeader />
@@ -70,7 +71,7 @@ function Privacy() {
               <p className="mt-1 wrap-anywhere">{text}</p>
             </section>
           ))}
-          <p className="text-mute text-[15px]">Vigente desde el 24 de diciembre de 2026.</p>
+          <p className="text-mute text-small">Vigente desde el 24 de diciembre de 2026.</p>
         </Card>
       </main>
       <SiteFooter />

@@ -14,25 +14,27 @@ export async function readWeek(day: string | undefined) {
   const selected = day ?? today;
   const monday = addDays(selected, -((weekdayOf(selected) + 6) % 7));
 
-  const { weekdays, hours, artistName } = await readSettings();
-  const rows = await db
-    .select({
-      startsAt: booking.startsAt,
-      label: booking.label,
-      client: {
-        id: request.id,
-        name: request.name,
-        idea: request.idea,
-        zone: request.zone,
-        cm: request.cm,
-        status: request.status,
-        price: request.price,
-        deposit: request.deposit,
-      },
-    })
-    .from(booking)
-    .leftJoin(request, eq(request.id, booking.requestId))
-    .where(dayRange(monday, addDays(monday, 7)));
+  const [{ weekdays, hours }, rows] = await Promise.all([
+    readSettings(),
+    db
+      .select({
+        startsAt: booking.startsAt,
+        label: booking.label,
+        client: {
+          id: request.id,
+          name: request.name,
+          idea: request.idea,
+          zone: request.zone,
+          cm: request.cm,
+          status: request.status,
+          price: request.price,
+          deposit: request.deposit,
+        },
+      })
+      .from(booking)
+      .leftJoin(request, eq(request.id, booking.requestId))
+      .where(dayRange(monday, addDays(monday, 7))),
+  ]);
 
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = addDays(monday, index);
@@ -54,7 +56,7 @@ export async function readWeek(day: string | undefined) {
       ].toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime()),
     };
   });
-  return { today, selected, days, artistName };
+  return { today, selected, days };
 }
 
 export type AgendaDay = Awaited<ReturnType<typeof readWeek>>["days"][number];

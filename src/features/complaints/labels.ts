@@ -1,3 +1,4 @@
+import type { Fact } from "@/components/ui/facts";
 import type { Provider } from "@/features/settings/settings.schema";
 import { formatDay, toDay } from "@/lib/lima";
 
@@ -23,27 +24,20 @@ export const formatFullDay = (date: Date) =>
 export const describeProvider = ({ legalName, ruc, legalAddress }: Provider): Array<string> =>
   [legalName || "Inkyra", ruc && `RUC ${ruc}`, legalAddress].filter(Boolean);
 
-// Solo los datos que la persona llenó
-export function describeConsumer(row: Complaint) {
-  const facts: Array<[string, string]> = [
-    ["Nombre", row.name],
-    ["DNI o CE", row.document],
-    ["Dirección", row.address],
-    ["Teléfono", row.phone],
-    ["Correo", row.email],
-    ["Padre o madre", row.guardian],
-  ];
-  return facts.filter(([, value]) => value !== "");
-}
+export const describeConsumer = (row: Complaint): Array<Fact> => [
+  ["Nombre", row.name],
+  ["DNI o CE", row.document],
+  ["Dirección", row.address],
+  ["Teléfono", row.phone],
+  ["Correo", row.email],
+  ["Padre o madre", row.guardian],
+];
 
-export function describeItem({ item, amount, description }: Complaint) {
-  const facts: Array<[string, string]> = [
-    ["Bien contratado", ITEM_LABELS[item]],
-    ["Monto reclamado", amount === null ? "" : `S/ ${amount.toFixed(2)}`],
-    ["Descripción", description],
-  ];
-  return facts.filter(([, value]) => value !== "");
-}
+export const describeItem = ({ item, amount, description }: Complaint): Array<Fact> => [
+  ["Bien contratado", ITEM_LABELS[item]],
+  ["Monto reclamado", amount !== null && `S/ ${amount.toFixed(2)}`],
+  ["Descripción", description],
+];
 
 // La ley pide responder por escrito al correo: se abre ya escrito
 export const answerMailUrl = (row: Complaint, response: string, provider: Provider) =>

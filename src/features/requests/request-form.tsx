@@ -1,68 +1,26 @@
+import { useStore } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import type { ChangeEvent, SubmitEvent } from "react";
-import { z } from "zod";
 
+import { Form, FORM_OPTIONS, useAppForm } from "@/components/form/form";
+import { SendFailure } from "@/components/form/send-failure";
 import { BrushButton } from "@/components/ui/brush";
 import { Card } from "@/components/ui/card";
-import { AreaField, FieldError, fieldProps, INPUT } from "@/components/ui/field";
-import type { Errors } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
-import { shrinkPhoto } from "@/features/photos/shrink-photo";
+import { PhotoField, PhotoPreview } from "@/features/photos/photo-field";
 import { SketchField } from "@/features/sketches/sketch-field";
+import { TurnstileField } from "@/features/turnstile/turnstile-field";
+import { toFormData } from "@/lib/form-data";
 
 import { Choice } from "./choice";
-import { ZONE_ICONS, ZONE_LABELS } from "./labels";
+import { ZONE_LABELS } from "./labels";
 import { ZONES } from "./price";
 import type { Pricing, Quote, Zone } from "./price";
-import { ColorField, describePrice, DetailField, priceKey, SizeField } from "./quote-fields";
+import { ColorField, DetailField, SizeField } from "./quote-fields";
+import { describePrice, Price } from "./quote-price";
 import { submitRequest } from "./request.functions";
 import { requestSchema } from "./request.schema";
-import { SendFailure } from "./send-failure";
-import type { SendStatus } from "./send-failure";
-import { resetTurnstile, Turnstile } from "./turnstile";
-
-function PhotoField({
-  coverUp,
-  url,
-  errors,
-  onChange,
-}: {
-  coverUp: boolean;
-  url: string | undefined;
-  errors: Errors;
-  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
-}) {
-  const action = coverUp ? "Elegir la foto" : "Subir una foto de referencia";
-  return (
-    <div className="flex flex-col items-start gap-2.5">
-      {coverUp && <p className="font-bold">Foto del tatuaje que quieres tapar</p>}
-      {url && (
-        <img
-          src={url}
-          alt="La foto que elegiste"
-          key={url}
-          className="appear max-h-64 rounded-[20px]"
-        />
-      )}
-      <label className="press border-ink has-focus-visible:outline-ink relative inline-flex min-h-[52px] cursor-pointer items-center gap-2.5 rounded-full border-2 pr-[22px] pl-[18px] leading-tight font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-3">
-        <input
-          {...fieldProps("photo", errors)}
-          type="file"
-          accept="image/*"
-          onChange={onChange}
-          className="sr-only"
-        />
-        <Icon name="camera" className="size-6" />
-        {url ? "Cambiar la foto" : action}
-      </label>
-      {coverUp && (
-        <p className="text-mute text-[15px]">Con buena luz y de frente. Solo la ve el tatuador.</p>
-      )}
-      <FieldError name="photo" errors={errors} />
-    </div>
-  );
-}
+import type { RequestDraft } from "./request.schema";
 
 type RequestFormProps = {
   initialQuote: Quote;
@@ -74,218 +32,176 @@ type RequestFormProps = {
 
 export function RequestForm({ initialQuote, pricing, sketchesLeft, work }: RequestFormProps) {
   const navigate = useNavigate();
-  const [quote, setQuote] = useState(initialQuote);
-  const [coverUp, setCoverUp] = useState(false);
-  const [photo, setPhoto] = useState<{ file: File; url: string }>();
-  const [errors, setErrors] = useState<Errors>({});
-  const [status, setStatus] = useState<SendStatus>("idle");
-
-  const { price, note } = describePrice(quote, pricing, coverUp);
-  const sending = status === "sending";
-
-  function readForm(form: HTMLFormElement) {
-    const data = new FormData(form);
-    // Se manda la foto ya reducida, no la original
-    data.delete("photo");
-    if (photo) {
-      data.set("photo", photo.file);
-    }
-    return { data, result: requestSchema.safeParse(Object.fromEntries(data)) };
-  }
-
-  function showErrors(form: HTMLFormElement, error: z.ZodError) {
-    setErrors(z.flattenError(error).fieldErrors);
-    form.querySelector<HTMLElement>(`[name="${String(error.issues[0]?.path[0])}"]`)?.focus();
-  }
-
-  async function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
-    const [file] = event.target.files ?? [];
-    if (!file) {
-      return;
-    }
-    // Sin esto, volver a elegir la misma foto no avisa del cambio
-    event.target.value = "";
-    try {
-      const small = await shrinkPhoto(file);
-      setPhoto({ file: small, url: URL.createObjectURL(small) });
-      setErrors((current) => ({ ...current, photo: undefined }));
-    } catch {
-      setPhoto(undefined);
-      setErrors((current) => ({
-        ...current,
-        photo: ["No pudimos abrir esa foto. Prueba con otra."],
-      }));
-    }
-  }
-
-  async function send(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const { data, result } = readForm(form);
-    if (!result.success) {
-      showErrors(form, result.error);
-      setStatus("idle");
-      return;
-    }
-    if (!result.data["cf-turnstile-response"]) {
-      setStatus("unverified");
-      return;
-    }
-
-    setStatus("sending");
-    try {
-      const token = await submitRequest({ data });
+  const send = useMutation({
+    mutationFn: async (draft: RequestDraft) => {
+      const token = await submitRequest({ data: toFormData(draft) });
       // `replace`: volver atrás no debe llevar a un formulario ya enviado
       await navigate({ to: "/s/$token", params: { token }, replace: true });
-    } catch {
-      resetTurnstile();
-      setStatus("failed");
-    }
-  }
+    },
+    onError: () => renewTurnstile(),
+  });
+
+  const defaultValues: RequestDraft = {
+    idea: "",
+    quote: initialQuote,
+    zone: work?.zone ?? "",
+    coverUp: false,
+    photo: undefined,
+    workId: work?.id,
+    sketch: "",
+    name: "",
+    whatsapp: "",
+    consent: false,
+    turnstile: "",
+  };
+  const form = useAppForm({
+    ...FORM_OPTIONS,
+    defaultValues,
+    validators: { onDynamic: requestSchema },
+    onSubmit: ({ value }) => send.mutate(value),
+  });
+  const renewTurnstile = () => form.setFieldValue("turnstile", "");
+
+  const quote = useStore(form.store, ({ values }) => values.quote);
+  const coverUp = useStore(form.store, ({ values }) => values.coverUp);
+  const price = describePrice(quote, pricing, coverUp);
 
   return (
-    <form
-      noValidate
-      onSubmit={send}
-      onInput={(event) => {
-        // Tras un intento fallido, cada aviso se quita en cuanto se corrige
-        if (Object.keys(errors).length > 0) {
-          const { result } = readForm(event.currentTarget);
-          const wrong: Errors = result.success ? {} : z.flattenError(result.error).fieldErrors;
-          setErrors(Object.fromEntries(Object.entries(wrong).filter(([name]) => errors[name])));
-        }
-      }}
-      className="flex flex-col gap-2.5 md:gap-4 lg:flex-row lg:items-start"
-    >
+    <Form form={form} className="flex flex-col gap-2.5 md:gap-4 lg:flex-row lg:items-start">
       <div className="flex min-w-0 flex-col gap-2.5 md:gap-4 lg:flex-1">
         <Card>
           {work && (
             <div className="flex items-center gap-4">
-              <input type="hidden" name="workId" value={work.id} />
               <img
                 src={`/trabajos/${work.id}`}
                 alt="El trabajo que elegiste"
-                className="size-24 rounded-[18px] object-cover [view-transition-name:photo]"
+                className="rounded-inner size-24 object-cover [view-transition-name:photo]"
               />
               <p className="font-bold">Quieres algo como este trabajo. Cuéntanos qué cambiarías.</p>
             </div>
           )}
-          <AreaField
-            label="¿Qué te quieres tatuar?"
-            name="idea"
-            errors={errors}
-            maxLength={600}
-            placeholder="Una rosa con espinas, para mi abuela"
-          />
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5">
-            <input
-              type="checkbox"
-              name="coverUp"
-              value="true"
-              checked={coverUp}
-              onChange={(event) => {
-                setCoverUp(event.target.checked);
-                // La referencia no sirve como foto del tatuaje actual, ni al revés
-                setPhoto(undefined);
-              }}
-              className="accent-ink size-6 shrink-0"
-            />
-            Es para tapar un tatuaje que ya tengo
-          </label>
-          <PhotoField coverUp={coverUp} url={photo?.url} errors={errors} onChange={choosePhoto} />
+          <form.AppField name="idea">
+            {(field) => (
+              <field.AreaField
+                label="¿Qué te quieres tatuar?"
+                maxLength={600}
+                placeholder="Una rosa con espinas, para mi abuela"
+              />
+            )}
+          </form.AppField>
+          <form.AppField
+            name="coverUp"
+            // La referencia no sirve como foto del tatuaje actual, ni al revés. Y no lleva boceto
+            listeners={{
+              onChange: () => {
+                form.setFieldValue("photo", undefined);
+                form.setFieldValue("sketch", "");
+              },
+            }}
+          >
+            {(field) => <field.CheckField>Es para tapar un tatuaje que ya tengo</field.CheckField>}
+          </form.AppField>
+          <form.AppField name="photo">
+            {({ state: { value: photo } }) => (
+              <div className="flex flex-col items-start gap-2.5">
+                {coverUp && <p className="font-bold">Foto del tatuaje que quieres tapar</p>}
+                {photo && <PhotoPreview file={photo} className="rounded-inner max-h-64" />}
+                <PhotoField className="press border-ink min-h-[52px] w-fit gap-2.5 rounded-full border-2 pr-[22px] pl-[18px] leading-tight">
+                  <Icon name="camera" className="size-6" />
+                  {photo
+                    ? "Cambiar la foto"
+                    : coverUp
+                      ? "Elegir la foto"
+                      : "Subir una foto de referencia"}
+                </PhotoField>
+                {coverUp && (
+                  <p className="text-mute text-small">
+                    Con buena luz y de frente. Solo la ve el tatuador.
+                  </p>
+                )}
+              </div>
+            )}
+          </form.AppField>
         </Card>
 
         <Card>
-          <fieldset>
-            <legend className="font-display mb-4 text-[28px] leading-[1.1] uppercase md:text-[34px]">
-              ¿En qué parte?
-            </legend>
-            <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6">
-              {ZONES.map((zone) => (
-                <Choice
-                  key={zone}
-                  name="zone"
-                  value={zone}
-                  defaultChecked={zone === work?.zone}
-                  aria-describedby={errors.zone && "zone-error"}
-                  className="[--cut:#fffdf7] has-checked:[--cut:#111111]"
-                >
-                  <Icon name={ZONE_ICONS[zone]} className="size-12 md:size-14" />
-                  {ZONE_LABELS[zone]}
-                </Choice>
-              ))}
-            </div>
-            <FieldError name="zone" errors={errors} />
-          </fieldset>
+          <form.AppField name="zone">
+            {(field) => (
+              <fieldset>
+                <legend className="heading mb-4">¿En qué parte?</legend>
+                <div className="grid grid-cols-3 gap-2.5 md:grid-cols-6">
+                  {ZONES.map((zone) => (
+                    <Choice
+                      key={zone}
+                      name={field.name}
+                      checked={field.state.value === zone}
+                      onChange={() => field.handleChange(zone)}
+                      data-invalid={field.state.meta.isValid ? undefined : true}
+                      className="[--cut:var(--color-cream)] has-checked:[--cut:var(--color-ink)]"
+                    >
+                      <Icon name={zone} className="size-12 md:size-14" />
+                      {ZONE_LABELS[zone]}
+                    </Choice>
+                  ))}
+                </div>
+                <field.FieldError />
+              </fieldset>
+            )}
+          </form.AppField>
         </Card>
 
         {!coverUp && (
-          <div className="appear grid gap-2.5 md:grid-cols-2 md:gap-4">
-            <Card tone="blue">
-              <SizeField quote={quote} onChange={setQuote} />
-            </Card>
-            <Card className="justify-between">
-              <DetailField quote={quote} onChange={setQuote} />
-              <ColorField quote={quote} onChange={setQuote} />
-            </Card>
-          </div>
+          <>
+            <form.AppField name="quote">
+              {({ handleChange }) => (
+                <div className="appear grid gap-2.5 md:grid-cols-2 md:gap-4">
+                  <Card tone="blue">
+                    <SizeField quote={quote} onChange={handleChange} />
+                  </Card>
+                  <Card className="justify-between">
+                    <DetailField quote={quote} onChange={handleChange} />
+                    <ColorField quote={quote} onChange={handleChange} />
+                  </Card>
+                </div>
+              )}
+            </form.AppField>
+            <form.AppField name="sketch">
+              {() => (
+                <SketchField
+                  available={sketchesLeft}
+                  readValues={() => form.state.values}
+                  onVerified={renewTurnstile}
+                />
+              )}
+            </form.AppField>
+          </>
         )}
-        {!coverUp && <SketchField initialLeft={sketchesLeft} onInvalid={showErrors} />}
       </div>
 
       <div className="rounded-card overflow-clip md:rounded-[28px] lg:sticky lg:top-4 lg:w-[400px]">
-        <div aria-live="polite" className="bg-orange text-ink hidden px-8 pt-7 pb-6 lg:block">
-          <p className="text-lg font-semibold">{coverUp ? "Precio" : "Rango estimado"}</p>
-          <p
-            key={priceKey(quote)}
-            className="appear font-display text-[76px] leading-[1.1] whitespace-nowrap uppercase"
-          >
-            {price}
-          </p>
-          <p>{note}</p>
-        </div>
+        <Price {...price} className="bg-orange text-ink px-8 pt-7 pb-6 text-[76px] max-lg:hidden">
+          {price.note}
+        </Price>
         <div className="paper text-ink lg:border-ink flex flex-col gap-4 p-[22px] md:p-8 lg:border-t-3 lg:border-dashed">
           <h2 className="text-[28px] lg:hidden">¿A dónde te escribimos?</h2>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="name" className="font-bold">
-              Tu nombre
-            </label>
-            <input
-              {...fieldProps("name", errors)}
-              autoComplete="name"
-              maxLength={60}
-              className={INPUT}
-            />
-            <FieldError name="name" errors={errors} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="whatsapp" className="font-bold">
-              Tu WhatsApp
-            </label>
-            <div className="flex gap-2">
-              <span className="border-ink bg-sand rounded-field flex items-center border-2 px-[18px] text-lg">
-                +51
-              </span>
-              <input
-                {...fieldProps("whatsapp", errors)}
+          <form.AppField name="name">
+            {(field) => <field.TextField label="Tu nombre" autoComplete="name" maxLength={60} />}
+          </form.AppField>
+          <form.AppField name="whatsapp">
+            {(field) => (
+              <field.TextField
+                label="Tu WhatsApp"
+                prefix="+51"
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel-national"
                 placeholder="999 999 999"
-                className={INPUT}
               />
-            </div>
-            <FieldError name="whatsapp" errors={errors} />
-          </div>
-          <div>
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5 text-[15px]">
-              <input
-                type="checkbox"
-                {...fieldProps("consent", errors)}
-                value="true"
-                className="accent-ink size-6 shrink-0"
-              />
-              <span>
+            )}
+          </form.AppField>
+          <form.AppField name="consent">
+            {(field) => (
+              <field.CheckField>
                 Tengo 18 años o más y acepto la{" "}
                 <Link
                   to="/privacidad"
@@ -295,35 +211,28 @@ export function RequestForm({ initialQuote, pricing, sketchesLeft, work }: Reque
                   política de privacidad
                 </Link>
                 . Mis datos y fotos se guardan fuera del Perú.
-              </span>
-            </label>
-            <FieldError name="consent" errors={errors} />
-          </div>
-          <Turnstile />
-          <SendFailure status={status} />
-          <BrushButton type="submit" disabled={sending} className="max-lg:hidden lg:min-h-[78px]">
-            {sending ? "Enviando" : "Enviar mi idea"}
+              </field.CheckField>
+            )}
+          </form.AppField>
+          <form.AppField name="turnstile">{() => <TurnstileField />}</form.AppField>
+          {send.isError && <SendFailure />}
+          <BrushButton
+            type="submit"
+            disabled={send.isPending}
+            className="max-lg:hidden lg:min-h-[78px]"
+          >
+            {send.isPending ? "Enviando" : "Enviar mi idea"}
           </BrushButton>
         </div>
       </div>
 
-      <p className="text-ash px-2 text-[15px] lg:hidden">{note}</p>
-      <div className="bg-ink border-edge sticky bottom-0 z-10 -mx-2.5 flex items-center justify-between gap-3 border-t-2 px-3 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] md:-mx-6 md:px-6 lg:hidden">
-        <p>
-          <span className="text-ash block text-[15px]">
-            {coverUp ? "Precio" : "Rango estimado"}
-          </span>
-          <span
-            key={priceKey(quote)}
-            className="appear font-display block text-[32px] leading-[1.1] whitespace-nowrap uppercase"
-          >
-            {price}
-          </span>
-        </p>
-        <BrushButton type="submit" disabled={sending} className="px-[34px]">
-          {sending ? "Enviando" : "Enviar"}
+      <p className="text-ash text-small px-2 lg:hidden">{price.note}</p>
+      <div className="bottom-bar -mx-2.5 flex items-center justify-between gap-3 md:-mx-6 md:px-6 lg:hidden">
+        <Price {...price} className="text-[32px]" />
+        <BrushButton type="submit" disabled={send.isPending} className="px-[34px]">
+          {send.isPending ? "Enviando" : "Enviar"}
         </BrushButton>
       </div>
-    </form>
+    </Form>
   );
 }

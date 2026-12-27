@@ -1,8 +1,10 @@
-import { z } from "zod";
+import * as z from "zod/mini";
+
+import { requiredText } from "@/lib/schema";
 
 export const daySchema = z.iso.date();
 
 export const noteSchema = z.object({
   startsAt: z.date(),
-  label: z.string().trim().min(2, "Escribe quién viene o qué harás.").max(80),
+  label: requiredText(80, "Escribe quién viene o qué harás."),
 });

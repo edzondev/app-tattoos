@@ -1,18 +1,19 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { AdminHeading } from "@/components/admin-heading";
 import { ButtonLink } from "@/components/ui/button";
-import { getWeek } from "@/features/agenda/agenda.functions";
+import { weekQuery } from "@/features/agenda/agenda.functions";
 import { daySchema } from "@/features/agenda/agenda.schema";
 import type { AgendaDay } from "@/features/agenda/agenda.server";
 import { DayColumn } from "@/features/agenda/day-column";
 import { addDays, dayParts, formatDay } from "@/lib/lima";
 
 export const Route = createFileRoute("/admin/agenda")({
-  validateSearch: z.object({ dia: daySchema.optional().catch(undefined) }),
+  validateSearch: z.object({ dia: z.catch(z.optional(daySchema), undefined) }),
   loaderDeps: ({ search: { dia } }) => ({ dia }),
-  loader: ({ deps: { dia } }) => getWeek({ data: dia }),
+  loader: ({ context, deps: { dia } }) => context.queryClient.ensureQueryData(weekQuery(dia)),
   component: Agenda,
 });
 
@@ -28,7 +29,9 @@ function summary({ slots, blocked, works }: AgendaDay) {
 }
 
 function Agenda() {
-  const { today, selected, days } = Route.useLoaderData();
+  const { dia } = Route.useSearch();
+  const { data } = useSuspenseQuery(weekQuery(dia));
+  const { today, selected, days } = data;
   const current = days.find(({ date }) => date === selected);
 
   return (

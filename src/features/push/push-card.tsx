@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 
 import { Alert } from "@/components/ui/alert";
 import { BrushButton } from "@/components/ui/brush";
 import { Button } from "@/components/ui/button";
 
-import { savePushSubscription, sendTestPush } from "./push.functions";
+import { savePushSubscription, sendTestPush, vapidKeyQuery } from "./push.functions";
 import { pushSubscriptionSchema } from "./push.schema";
 
-type Status = "checking" | "install" | "unsupported" | "blocked" | "off" | "on";
+type Status = "install" | "unsupported" | "blocked" | "off" | "on";
 
 async function readStatus(): Promise<Status> {
   if (!("serviceWorker" in navigator && "PushManager" in window)) {
@@ -21,12 +21,11 @@ async function readStatus(): Promise<Status> {
   return (await registration?.pushManager.getSubscription()) ? "on" : "off";
 }
 
-async function subscribe(vapidPublicKey: string): Promise<Status> {
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") {
-    return permission === "denied" ? "blocked" : "off";
+// Si la persona no da permiso, no es un error: la tarjeta le explica cómo activarlo
+async function subscribe(vapidPublicKey: string) {
+  if ((await Notification.requestPermission()) !== "granted") {
+    return;
   }
-
   await navigator.serviceWorker.register("/sw.js");
   const { pushManager } = await navigator.serviceWorker.ready;
   const subscription = await pushManager.subscribe({
@@ -34,7 +33,6 @@ async function subscribe(vapidPublicKey: string): Promise<Status> {
     applicationServerKey: vapidPublicKey,
   });
   await savePushSubscription({ data: pushSubscriptionSchema.parse(subscription.toJSON()) });
-  return "on";
 }
 
 const HELP: Partial<Record<Status, string>> = {
@@ -45,43 +43,20 @@ const HELP: Partial<Record<Status, string>> = {
     "Bloqueaste los avisos. Toca el candado junto a la dirección, entra a Permisos y activa Notificaciones.",
 };
 
-export function PushCard({
-  vapidPublicKey,
-  onlyIfOff = false,
-}: {
-  vapidPublicKey: string;
-  onlyIfOff?: boolean;
-}) {
-  const [status, setStatus] = useState<Status>("checking");
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [delivered, setDelivered] = useState<number>();
-
-  useEffect(() => {
-    void readStatus().then(setStatus);
-  }, []);
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
-    setFailed(false);
-    try {
-      await action();
-    } catch {
-      setFailed(true);
-    }
-    setBusy(false);
-  }
-
-  const activate = () => run(async () => setStatus(await subscribe(vapidPublicKey)));
-  const test = () =>
-    run(async () => {
+export function PushCard({ onlyIfOff = false }: { onlyIfOff?: boolean }) {
+  const { data: vapidPublicKey } = useSuspenseQuery(vapidKeyQuery);
+  const { data: status } = useQuery({ queryKey: ["push-status"], queryFn: readStatus });
+  const activate = useMutation({ mutationFn: () => subscribe(vapidPublicKey) });
+  const test = useMutation({
+    mutationFn: async () => {
       // Repite el registro por si el navegador cambió la suscripción desde la última vez
-      setStatus(await subscribe(vapidPublicKey));
-      setDelivered(await sendTestPush());
-    });
+      await subscribe(vapidPublicKey);
+      return sendTestPush();
+    },
+  });
 
   // En «Hoy» solo estorba si los avisos ya funcionan
-  if (onlyIfOff && (status === "checking" || status === "on")) {
+  if (onlyIfOff && (!status || status === "on")) {
     return null;
   }
 
@@ -90,22 +65,30 @@ export function PushCard({
       <h2 className="text-[34px]">Avisos en este celular</h2>
       <p>Te avisamos cuando llega una idea o alguien dice que yapeó.</p>
 
-      {HELP[status] && <p className="rounded-field bg-sand p-4 font-semibold">{HELP[status]}</p>}
+      {status && HELP[status] && (
+        <p className="rounded-field bg-sand p-4 font-semibold">{HELP[status]}</p>
+      )}
       {status === "off" && (
-        <BrushButton onClick={activate} disabled={busy} className="w-full sm:w-auto sm:self-start">
+        <BrushButton
+          onClick={() => activate.mutate()}
+          disabled={activate.isPending}
+          className="w-full sm:w-auto sm:self-start"
+        >
           Activar avisos
         </BrushButton>
       )}
       {status === "on" && (
-        <Button onClick={test} disabled={busy} className="sm:self-start">
+        <Button onClick={() => test.mutate()} disabled={test.isPending} className="sm:self-start">
           Probar el aviso
         </Button>
       )}
 
-      {failed && <Alert title="No funcionó">Revisa tu internet y vuelve a intentarlo.</Alert>}
-      {delivered !== undefined && !failed && (
+      {(activate.isError || test.isError) && (
+        <Alert title="No funcionó">Revisa tu internet y vuelve a intentarlo.</Alert>
+      )}
+      {test.isSuccess && (
         <p role="status" className="font-semibold">
-          {delivered > 0
+          {test.data > 0
             ? "Enviado. Bloquea la pantalla y pruébalo otra vez."
             : "No llegó a ningún celular. Espera un minuto y prueba otra vez."}
         </p>

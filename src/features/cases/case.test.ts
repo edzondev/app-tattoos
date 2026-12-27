@@ -8,14 +8,12 @@ import { addNote, closeDay, openDay, readWeek, removeNote } from "@/features/age
 import { deleteOldPhotos, describeDay } from "@/features/daily/daily.server";
 import { signToken } from "@/features/requests/link.server";
 import { askNewDates, claimDeposit, findRequest } from "@/features/requests/request.server";
-import { settingsSchema } from "@/features/settings/settings.schema";
+import { DEFAULT_SETTINGS } from "@/features/settings/settings.schema";
 import { writeSettings } from "@/features/settings/settings.server";
-import { addDays, toDate, toDay } from "@/lib/lima";
+import { addDays, DAY_MS, toDate, toDay } from "@/lib/lima";
 
 import worker from "../../server";
 import { moveBooking, readCase, readInbox, runCaseAction, sendQuote } from "./case.server";
-
-const DAY_MS = 86_400_000;
 
 async function newRequest(name = "Rosa Prueba") {
   const { id } = await db
@@ -43,15 +41,14 @@ const statusOf = async (id: number) =>
   (await db.query.request.findFirst({ where: eq(request.id, id) }))?.status;
 
 beforeEach(async () => {
-  await writeSettings(
-    settingsSchema.parse({
-      weekdays: [0, 1, 2, 3, 4, 5, 6],
-      hours: ["15:00", "10:00"],
-      payHolder: "Titular de prueba",
-      payNumber: "912345678",
-      address: "Calle de prueba 123",
-    }),
-  );
+  await writeSettings({
+    ...DEFAULT_SETTINGS,
+    weekdays: [0, 1, 2, 3, 4, 5, 6],
+    hours: ["10:00", "15:00"],
+    payHolder: "Titular de prueba",
+    payNumber: "912345678",
+    address: "Calle de prueba 123",
+  });
 });
 
 afterEach(async () => {

@@ -1,20 +1,23 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { AdminHeading } from "@/components/admin-heading";
 import { ComplaintCard } from "@/features/complaints/complaint-card";
-import { getComplaints } from "@/features/complaints/complaint.functions";
-import { getProvider } from "@/features/settings/settings.functions";
+import { complaintsQuery } from "@/features/complaints/complaint.functions";
+import { providerQuery } from "@/features/settings/settings.functions";
 
 export const Route = createFileRoute("/admin/reclamos")({
-  loader: async () => {
-    const [complaints, provider] = await Promise.all([getComplaints(), getProvider()]);
-    return { complaints, provider };
-  },
+  loader: ({ context: { queryClient } }) =>
+    Promise.all([
+      queryClient.ensureQueryData(complaintsQuery),
+      queryClient.ensureQueryData(providerQuery),
+    ]),
   component: Complaints,
 });
 
 function Complaints() {
-  const { complaints, provider } = Route.useLoaderData();
+  const { data: complaints } = useSuspenseQuery(complaintsQuery);
+  const { data: provider } = useSuspenseQuery(providerQuery);
   return (
     <>
       <AdminHeading title="Reclamos">

@@ -9,14 +9,15 @@ import { signToken } from "@/features/requests/link.server";
 import type { Status } from "@/features/requests/status";
 import { changeStatus } from "@/features/requests/transitions.server";
 import { canQuote, hasLegalData } from "@/features/settings/settings.schema";
+import type { Settings } from "@/features/settings/settings.schema";
 import { readSettings } from "@/features/settings/settings.server";
 import { lastSketchId, signSketch } from "@/features/sketches/sketch.server";
+import { DAY_MS } from "@/lib/lima";
 import { SITE_URL } from "@/lib/site";
 
 import type { CaseAction } from "./case.schema";
 import { sortInbox } from "./inbox";
 
-const DAY_MS = 86_400_000;
 const HISTORY_SIZE = 100;
 
 async function selectCases(where: SQL | undefined, limit = 500) {
@@ -47,17 +48,18 @@ export type Case = Awaited<ReturnType<typeof selectCases>>[number];
 
 export async function readInbox() {
   const now = new Date();
-  const rows = await selectCases(
-    inArray(request.status, ["new", "quoted", "deposit_claimed", "booked"]),
-  );
-  const settings = await readSettings();
+  const [rows, settings, openComplaints] = await Promise.all([
+    selectCases(inArray(request.status, ["new", "quoted", "deposit_claimed", "booked"])),
+    readSettings(),
+    countOpenComplaints(),
+  ]);
   return {
     ...sortInbox(rows, now),
     now,
     artistName: settings.artistName,
     ready: canQuote(settings),
     legalReady: hasLegalData(settings),
-    openComplaints: await countOpenComplaints(),
+    openComplaints,
   };
 }
 
@@ -70,23 +72,25 @@ export const readHistory = () =>
     HISTORY_SIZE,
   );
 
-async function readFreeSlots() {
+async function readFreeSlots(settings: Settings) {
   const now = new Date();
   const taken = await db.query.booking.findMany({ where: gte(booking.startsAt, now) });
   return freeSlots(
-    await readSettings(),
+    settings,
     taken.map(({ startsAt }) => startsAt),
     now,
   );
 }
 
 export async function readCase(id: number) {
-  const [found] = await selectCases(eq(request.id, id));
+  const settings = await readSettings();
+  const [[found], slots] = await Promise.all([
+    selectCases(eq(request.id, id)),
+    readFreeSlots(settings),
+  ]);
   if (!found) {
     return null;
   }
-  const settings = await readSettings();
-  const slots = await readFreeSlots();
   const { depositPercent, depositMin, artistName } = settings;
   return {
     ...found,
@@ -103,23 +107,23 @@ export type CaseDetail = NonNullable<Awaited<ReturnType<typeof readCase>>>;
 
 const expiry = (validDays: number) => new Date(Date.now() + validDays * DAY_MS);
 
-async function assertFree(dates: Array<Date>) {
-  const free = new Set((await readFreeSlots()).map((date) => date.getTime()));
+async function assertFree(dates: Array<Date>, settings: Settings) {
+  const free = new Set((await readFreeSlots(settings)).map((date) => date.getTime()));
   if (!dates.every((date) => free.has(date.getTime()))) {
     throw new Error("Una de las fechas ya no está libre");
   }
 }
 
 export async function sendQuote(id: number, price: number, deposit: number, dates: Array<Date>) {
-  await assertFree(dates);
-  const { validDays } = await readSettings();
+  const settings = await readSettings();
+  await assertFree(dates, settings);
   // Desde `closed` es la forma de reabrir un caso
   await changeStatus(id, ["new", "quoted", "closed"], {
     status: "quoted",
     price,
     deposit,
     offeredDates: dates.map((date) => date.getTime()).toSorted((a, b) => a - b),
-    expiresAt: expiry(validDays),
+    expiresAt: expiry(settings.validDays),
     depositMissing: false,
   });
 }
@@ -144,7 +148,7 @@ export async function runCaseAction(id: number, action: CaseAction) {
 }
 
 export async function moveBooking(id: number, date: Date) {
-  await assertFree([date]);
+  await assertFree([date], await readSettings());
   // Solo existe una hora apartada si el caso está por confirmar, confirmado o terminado
   const moved = await db
     .update(booking)

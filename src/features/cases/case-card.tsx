@@ -1,16 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { Alert } from "@/components/ui/alert";
+import { SaveFailure } from "@/components/ui/alert";
 import { Button, ButtonAnchor, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import {
-  describeRequest,
   firstName,
+  formatBalance,
+  formatEstimate,
   formatSize,
   formatSoles,
-  ZONE_ICONS,
   ZONE_LABELS,
 } from "@/features/requests/labels";
 import { sketchUrl } from "@/features/sketches/sketch-image";
@@ -23,10 +23,6 @@ import { useCaseAction } from "./use-case-action";
 
 type Props = { row: Case; now: Date; artistName: string };
 
-const balance = ({ price, deposit }: Case) => formatSoles((price ?? 0) - (deposit ?? 0));
-
-const rangeOf = (row: Case) => describeRequest(row).at(-1)?.[1];
-
 const placeOf = ({ zone, cm, coverUp }: Case) =>
   [ZONE_LABELS[zone], cm && formatSize(cm), coverUp && "cover-up"].filter(Boolean).join(", ");
 
@@ -36,28 +32,24 @@ function Thumb({ row: { id, zone, sketch, hasPhoto, workId } }: { row: Case }) {
     (hasPhoto && `/admin/fotos/${id}`) ||
     (workId && `/trabajos/${workId}`);
   return photo ? (
-    <img src={photo} alt="" className="size-[84px] shrink-0 rounded-[18px] object-cover" />
+    <img src={photo} alt="" className="rounded-inner size-[84px] shrink-0 object-cover" />
   ) : (
-    <span className="flex size-[84px] shrink-0 items-center justify-center rounded-[18px] bg-[#fffdf7] [--cut:#fffdf7]">
-      <Icon name={ZONE_ICONS[zone]} className="size-14" />
+    <span className="rounded-inner bg-cream flex size-[84px] shrink-0 items-center justify-center [--cut:var(--color-cream)]">
+      <Icon name={zone} className="size-14" />
     </span>
   );
 }
 
 function Summary({ row, aside, children }: { row: Case; aside: string; children: ReactNode }) {
   return (
-    <Link
-      to="/admin/solicitudes/$id"
-      params={{ id: String(row.id) }}
-      className="flex items-start gap-3.5"
-    >
+    <Link to="/admin/solicitudes/$id" params={{ id: row.id }} className="flex items-start gap-3.5">
       <Thumb row={row} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline justify-between gap-2">
           <span className="font-display min-w-0 truncate text-[28px] leading-[1.3] uppercase">
             {firstName(row.name)}
           </span>
-          <span className="shrink-0 text-[15px]">{aside}</span>
+          <span className="text-small shrink-0">{aside}</span>
         </span>
         {children}
       </span>
@@ -69,7 +61,7 @@ const ACTION = "min-h-[58px] flex-1 px-3 text-lg";
 
 // Un caso por atender: cada estado tiene su botón
 export function PendingCard({ row, now, artistName }: Props) {
-  const { act, busy, failed } = useCaseAction(row, artistName);
+  const { act, isPending, isError } = useCaseAction(row, artistName);
   const ago = formatAgo(row.statusAt, now);
 
   return (
@@ -80,14 +72,12 @@ export function PendingCard({ row, now, artistName }: Props) {
             <span className="truncate">{row.idea}</span>
             <span>{placeOf(row)}</span>
             <strong>
-              {row.price === null ? rangeOf(row) : `Pide otras fechas, ${formatSoles(row.price)}`}
+              {row.price === null
+                ? formatEstimate(row)
+                : `Pide otras fechas, ${formatSoles(row.price)}`}
             </strong>
           </Summary>
-          <ButtonLink
-            to="/admin/solicitudes/$id"
-            params={{ id: String(row.id) }}
-            className={ACTION}
-          >
+          <ButtonLink to="/admin/solicitudes/$id" params={{ id: row.id }} className={ACTION}>
             Cotizar
           </ButtonLink>
         </>
@@ -103,10 +93,15 @@ export function PendingCard({ row, now, artistName }: Props) {
             </span>
           </Summary>
           <div className="flex gap-2">
-            <Button onClick={() => act("arrived")} disabled={busy} className={ACTION}>
+            <Button onClick={() => act("arrived")} disabled={isPending} className={ACTION}>
               Sí llegó
             </Button>
-            <Button kind="line" onClick={() => act("missing")} disabled={busy} className={ACTION}>
+            <Button
+              kind="line"
+              onClick={() => act("missing")}
+              disabled={isPending}
+              className={ACTION}
+            >
               No llegó
             </Button>
           </div>
@@ -120,18 +115,18 @@ export function PendingCard({ row, now, artistName }: Props) {
             </span>
             <span>No ha respondido</span>
           </Summary>
-          <Button kind="line" onClick={() => act("remind")} disabled={busy} className={ACTION}>
+          <Button kind="line" onClick={() => act("remind")} disabled={isPending} className={ACTION}>
             Recordarle por WhatsApp
           </Button>
         </>
       )}
-      {failed && <CaseFailure />}
+      {isError && <CaseFailure />}
     </Card>
   );
 }
 
 export function AppointmentCard({ row, now, artistName }: Props) {
-  const { act, busy, failed } = useCaseAction(row, artistName);
+  const { act, isPending, isError } = useCaseAction(row, artistName);
   const { startsAt } = row;
   if (!startsAt) {
     return null;
@@ -147,7 +142,7 @@ export function AppointmentCard({ row, now, artistName }: Props) {
         </span>
         <span>{placeOf(row)}</span>
         <span>
-          Cóbrale <strong>{balance(row)}</strong>
+          Cóbrale <strong>{formatBalance(row)}</strong>
         </span>
       </Summary>
       {isAhead ? (
@@ -159,29 +154,25 @@ export function AppointmentCard({ row, now, artistName }: Props) {
           Recordarle por WhatsApp
         </ButtonAnchor>
       ) : (
-        <Button onClick={() => act("finish")} disabled={busy} className={ACTION}>
+        <Button onClick={() => act("finish")} disabled={isPending} className={ACTION}>
           Terminado
         </Button>
       )}
-      {failed && <CaseFailure />}
+      {isError && <CaseFailure />}
     </Card>
   );
 }
 
-export function CaseFailure() {
-  return (
-    <Alert title="No se guardó">
-      Revisa tu internet. Si sigue igual, recarga la página: puede que ya lo hayas atendido.
-    </Alert>
-  );
-}
+export const CaseFailure = () => (
+  <SaveFailure hint="Si sigue igual, recarga la página: puede que ya lo hayas atendido." />
+);
 
 // Línea compacta para lo que no pide nada ahora
 export function CaseRow({ row, note }: { row: Case; note: string }) {
   return (
     <Link
       to="/admin/solicitudes/$id"
-      params={{ id: String(row.id) }}
+      params={{ id: row.id }}
       className="border-edge rounded-card flex min-h-[68px] items-center justify-between gap-4 border-2 px-5 py-3"
     >
       <span className="min-w-0">

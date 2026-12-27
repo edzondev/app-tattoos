@@ -36,7 +36,7 @@ export function AdminNav() {
           key={to}
           to={to}
           activeOptions={{ exact: "exact" in tab }}
-          className="aria-[current=page]:bg-orange aria-[current=page]:text-ink flex items-center rounded-[18px] font-bold max-lg:min-h-[58px] max-lg:flex-col max-lg:justify-center max-lg:gap-[3px] max-lg:text-sm lg:min-h-14 lg:gap-3.5 lg:px-[18px] lg:text-lg"
+          className="aria-[current=page]:bg-orange aria-[current=page]:text-ink rounded-inner flex items-center font-bold max-lg:min-h-[58px] max-lg:flex-col max-lg:justify-center max-lg:gap-[3px] max-lg:text-sm lg:min-h-14 lg:gap-3.5 lg:px-[18px] lg:text-lg"
         >
           <svg
             viewBox="0 0 24 24"

@@ -1,11 +1,10 @@
 import { desc, eq } from "drizzle-orm";
-import type { z } from "zod";
 
 import { db } from "@/db";
 import { work } from "@/db/schema";
 import { deletePhotos, savePhoto } from "@/features/photos/photos.server";
 
-import type { workSchema } from "./work.schema";
+import type { WorkInput } from "./work.schema";
 
 const publicColumns = { photoKey: false, createdAt: false } as const;
 
@@ -15,7 +14,7 @@ export const readWorks = () =>
 export const readWork = async (id: number) =>
   (await db.query.work.findFirst({ columns: publicColumns, where: eq(work.id, id) })) ?? null;
 
-export async function createWork({ photo, ...data }: z.infer<typeof workSchema>) {
+export async function createWork({ photo, ...data }: WorkInput) {
   await db.insert(work).values({ ...data, photoKey: await savePhoto("works", photo) });
 }
 

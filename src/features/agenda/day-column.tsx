@@ -1,22 +1,20 @@
+import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import type { SubmitEvent } from "react";
 
-import { Alert } from "@/components/ui/alert";
+import { Form, FORM_OPTIONS, useAppForm } from "@/components/form/form";
+import { SaveFailure } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { INPUT } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
-import { firstName, formatSoles, ZONE_LABELS } from "@/features/requests/labels";
+import { firstName, formatBalance, ZONE_LABELS } from "@/features/requests/labels";
 import { formatTime } from "@/lib/lima";
-import { useAction } from "@/lib/use-action";
 
 import { deleteNote, saveNote, setDayOpen } from "./agenda.functions";
+import { noteSchema } from "./agenda.schema";
 import type { AgendaDay } from "./agenda.server";
 
 type Slot = AgendaDay["slots"][number];
-
-const Failure = () => <Alert title="No se guardó">Revisa tu internet e intenta otra vez.</Alert>;
 
 const BOX = "rounded-card flex flex-col gap-2 p-4";
 
@@ -25,7 +23,7 @@ function ClientSlot({ startsAt, client }: Slot & { client: NonNullable<Slot["cli
   return (
     <Link
       to="/admin/solicitudes/$id"
-      params={{ id: String(client.id) }}
+      params={{ id: client.id }}
       className={`${BOX} text-ink ${toReview ? "bg-bone" : "bg-orange"}`}
     >
       <strong>{formatTime(startsAt)}</strong>
@@ -39,41 +37,33 @@ function ClientSlot({ startsAt, client }: Slot & { client: NonNullable<Slot["cli
           ? "Falta ver su Yape"
           : client.status === "done"
             ? "Terminado"
-            : `Cóbrale ${formatSoles((client.price ?? 0) - (client.deposit ?? 0))}`}
+            : `Cóbrale ${formatBalance(client)}`}
       </strong>
     </Link>
   );
 }
 
 function NoteSlot({ startsAt, label }: Slot) {
-  const { run, busy, failed } = useAction();
+  const remove = useMutation({ mutationFn: () => deleteNote({ data: startsAt }) });
   return (
     <div className={`${BOX} bg-blue text-ink`}>
       <strong>{formatTime(startsAt)}</strong>
       <span className="font-bold wrap-anywhere">{label}</span>
       <Button
         kind="line"
-        disabled={busy}
-        onClick={() => run(() => deleteNote({ data: startsAt }))}
+        disabled={remove.isPending}
+        onClick={() => remove.mutate()}
         className="min-h-12 px-4"
       >
         Quitar
       </Button>
-      {failed && <Failure />}
+      {remove.isError && <SaveFailure />}
     </div>
   );
 }
 
 function FreeSlot({ startsAt }: Slot) {
-  const { run, busy, failed } = useAction();
   const [writing, setWriting] = useState(false);
-
-  async function add(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const label = String(new FormData(event.currentTarget).get("label"));
-    await run(() => saveNote({ data: { startsAt, label } }));
-  }
-
   return (
     <div className={`${BOX} border-edge border-2`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -88,31 +78,38 @@ function FreeSlot({ startsAt }: Slot) {
           </Button>
         )}
       </div>
-      {writing && (
-        <form onSubmit={add} className="flex flex-col gap-2">
-          <input
-            name="label"
-            aria-label="Quién viene o qué harás"
-            placeholder="Quién viene"
-            required
-            minLength={2}
-            maxLength={80}
-            autoComplete="off"
-            className={INPUT}
-          />
-          <Button type="submit" kind="orange" disabled={busy}>
-            Guardar
-          </Button>
-        </form>
-      )}
-      {failed && <Failure />}
+      {writing && <NoteForm startsAt={startsAt} />}
     </div>
   );
 }
 
+function NoteForm({ startsAt }: { startsAt: Date }) {
+  const save = useMutation({
+    mutationFn: (data: { startsAt: Date; label: string }) => saveNote({ data }),
+  });
+  const form = useAppForm({
+    ...FORM_OPTIONS,
+    defaultValues: { startsAt, label: "" },
+    validators: { onDynamic: noteSchema },
+    onSubmit: ({ value }) => save.mutate(value),
+  });
+  return (
+    <Form form={form} className="flex flex-col gap-2">
+      <form.AppField name="label">
+        {(field) => <field.TextField label="Quién viene" maxLength={80} autoComplete="off" />}
+      </form.AppField>
+      <Button type="submit" kind="orange" disabled={save.isPending}>
+        Guardar
+      </Button>
+      {save.isError && <SaveFailure />}
+    </Form>
+  );
+}
+
 export function DayColumn({ day, past }: { day: AgendaDay; past: boolean }) {
-  const { run, busy, failed } = useAction();
-  const toggle = (open: boolean) => run(() => setDayOpen({ data: { day: day.date, open } }));
+  const toggle = useMutation({
+    mutationFn: (open: boolean) => setDayOpen({ data: { day: day.date, open } }),
+  });
   const hasFree = day.slots.some(({ client, label }) => !client && !label);
 
   return (
@@ -129,7 +126,12 @@ export function DayColumn({ day, past }: { day: AgendaDay; past: boolean }) {
           <Icon name="sleep" className="text-orange size-14" />
           <p className="font-bold">Día cerrado</p>
           <p className="text-ash">Nadie puede elegirlo.</p>
-          <Button onClick={() => toggle(true)} disabled={busy} kind="orange" className="px-3">
+          <Button
+            onClick={() => toggle.mutate(true)}
+            disabled={toggle.isPending}
+            kind="orange"
+            className="px-3"
+          >
             Abrir este día
           </Button>
         </Card>
@@ -143,11 +145,16 @@ export function DayColumn({ day, past }: { day: AgendaDay; past: boolean }) {
         </Card>
       )}
       {day.works && hasFree && !past && (
-        <Button kind="line" onClick={() => toggle(false)} disabled={busy} className="px-3">
+        <Button
+          kind="line"
+          onClick={() => toggle.mutate(false)}
+          disabled={toggle.isPending}
+          className="px-3"
+        >
           No atender este día
         </Button>
       )}
-      {failed && <Failure />}
+      {toggle.isError && <SaveFailure />}
     </div>
   );
 }

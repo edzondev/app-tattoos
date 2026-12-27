@@ -8,6 +8,7 @@
   --color-coal: #1f1e1c;
   --color-edge: #3a3834;
   --color-bone: #f6f1e4;
+  --color-cream: #fffdf7;
   --color-sand: #e6dfce;
   --color-orange: #ff6a00;
   --color-blue: #c7dedc;
@@ -21,6 +22,9 @@
 
   --radius-card: 24px;
   --radius-field: 16px;
+  --radius-inner: 20px;
+
+  --text-small: 15px;
 
   /* Sale rápido y frena suave. Las de fábrica son tan tibias que no se sienten */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -95,6 +99,16 @@
   :focus-visible {
     @apply outline-orange outline-3 outline-offset-3;
   }
+}
+
+/* Titular de tarjeta. Sirve también en un `legend`, que no hereda el estilo de los `h2` */
+@utility heading {
+  @apply font-display text-[28px] leading-[1.1] uppercase md:text-[34px];
+}
+
+/* Barra fija abajo con la acción principal, por encima del borde curvo del celular */
+@utility bottom-bar {
+  @apply bg-ink border-edge sticky bottom-0 z-10 border-t-2 px-3 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))];
 }
 
 @utility paper {

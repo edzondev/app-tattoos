@@ -1,20 +1,15 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { SiteHeader } from "@/components/site-header";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { formatCode } from "@/features/requests/labels";
-import { RequestStatus } from "@/features/requests/request-status";
-import { getRequest } from "@/features/requests/request.functions";
+import { requestQuery } from "@/features/requests/request.functions";
+import { RequestStatus } from "@/features/requests/status/request-status";
 
 export const Route = createFileRoute("/s/$token")({
-  loader: async ({ params }) => {
-    const found = await getRequest({ data: params.token });
-    if (!found) {
-      throw notFound();
-    }
-    return found;
-  },
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(requestQuery(params.token)),
   // Página personal: no se guarda en cachés ni aparece en buscadores
   headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () => ({
@@ -25,8 +20,8 @@ export const Route = createFileRoute("/s/$token")({
 });
 
 function RequestPage() {
-  const request = Route.useLoaderData();
   const { token } = Route.useParams();
+  const { data: request } = useSuspenseQuery(requestQuery(token));
   return (
     <>
       <SiteHeader>

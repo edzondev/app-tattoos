@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 
 import { db } from "@/db";
 import { booking, request } from "@/db/schema";
@@ -12,10 +12,9 @@ import type { RequestInput } from "./request.schema";
 import { changeStatus, claimSlot } from "./transitions.server";
 
 export async function createRequest(input: RequestInput) {
-  const { name, whatsapp, idea, zone, coverUp, cm, detail, color, photo, workId, sketch } = input;
+  const { name, whatsapp, idea, zone, coverUp, quote, photo, workId, sketch } = input;
   const { pricing } = await readSettings();
-  const range = estimatePrice({ cm, detail, color }, pricing);
-  const quote = { cm, detail, color, priceMin: range?.min, priceMax: range?.max };
+  const range = estimatePrice(quote, pricing);
 
   const { id } = await db
     .insert(request)
@@ -28,7 +27,7 @@ export async function createRequest(input: RequestInput) {
       statusAt: new Date(),
       workId: await existingWork(workId),
       photoKey: photo && (await savePhoto("requests", photo)),
-      ...(coverUp ? null : quote),
+      ...(coverUp ? null : { ...quote, priceMin: range?.min, priceMax: range?.max }),
     })
     .returning({ id: request.id })
     .get();
@@ -62,11 +61,16 @@ export async function findRequest(token: string) {
     offeredDates,
     ...visible
   } = row;
-  const { payHolder, payNumber, whatsapp, address, cancelPolicy, reviewUrl } = await readSettings();
-
   const offered = (offeredDates ?? []).map((time) => new Date(time));
-  const taken = await db.query.booking.findMany({ where: inArray(booking.startsAt, offered) });
-  const own = await db.query.booking.findFirst({ where: eq(booking.requestId, row.id) });
+  const [settings, bookings, sketch] = await Promise.all([
+    readSettings(),
+    // Las horas que ya no puede elegir y, si la tiene, su propia cita
+    db.query.booking.findMany({
+      where: or(inArray(booking.startsAt, offered), eq(booking.requestId, row.id)),
+    }),
+    findSketch(row.id),
+  ]);
+  const { payHolder, payNumber, whatsapp, address, cancelPolicy, reviewUrl } = settings;
   const now = new Date();
 
   return {
@@ -74,14 +78,14 @@ export async function findRequest(token: string) {
     expired: row.expiresAt !== null && row.expiresAt < now,
     dates: offered.map((date) => ({
       date,
-      free: date > now && !taken.some(({ startsAt }) => startsAt.getTime() === date.getTime()),
+      free: date > now && !bookings.some(({ startsAt }) => startsAt.getTime() === date.getTime()),
     })),
-    appointment: own?.startsAt ?? null,
+    appointment: bookings.find(({ requestId }) => requestId === row.id)?.startsAt ?? null,
     payHolder,
     payNumber,
     cancelPolicy,
     reviewUrl,
-    sketch: await findSketch(row.id),
+    sketch,
     studioWhatsapp: whatsapp,
     // La dirección es solo para quien ya tiene su cita
     address: row.status === "booked" ? address : "",

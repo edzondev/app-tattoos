@@ -19,7 +19,7 @@ export function SiteFooter() {
         <Link to="/privacidad" className="py-3 font-semibold underline underline-offset-4">
           Política de privacidad
         </Link>
-        <p className="text-ash text-[15px]">
+        <p className="text-ash text-small">
           Ilustraciones de{" "}
           <a href="https://game-icons.net" className="underline underline-offset-4">
             game-icons.net

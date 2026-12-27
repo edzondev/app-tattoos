@@ -1,12 +1,13 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { AdminHeading } from "@/components/admin-heading";
 import { CaseRow } from "@/features/cases/case-card";
-import { getHistory } from "@/features/cases/case.functions";
+import { historyQuery } from "@/features/cases/case.functions";
 import type { Status } from "@/features/requests/status";
 
 export const Route = createFileRoute("/admin/historial")({
-  loader: () => getHistory(),
+  loader: ({ context }) => context.queryClient.ensureQueryData(historyQuery),
   component: History,
 });
 
@@ -17,7 +18,7 @@ const NOTES: Partial<Record<Status, string>> = {
 };
 
 function History() {
-  const rows = Route.useLoaderData();
+  const { data: rows } = useSuspenseQuery(historyQuery);
   return (
     <>
       <AdminHeading title="Historial">

@@ -3,9 +3,9 @@ import fillRose from "@/assets/rosa-relleno.webp";
 import shadeRose from "@/assets/rosa-sombra.webp";
 
 import { Choice } from "./choice";
-import { DETAIL_LABELS, formatRange, formatSize } from "./labels";
-import { DETAILS, estimatePrice, MAX_CM, MIN_CM, OVER_MAX_CM } from "./price";
-import type { Detail, Pricing, Quote } from "./price";
+import { DETAIL_LABELS, formatSize } from "./labels";
+import { DETAILS, MIN_CM, OVER_MAX_CM } from "./price";
+import type { Detail, Quote } from "./price";
 
 type FieldProps = { quote: Quote; onChange: (quote: Quote) => void };
 
@@ -22,10 +22,8 @@ export function SizeField({ quote, onChange }: FieldProps) {
   return (
     <>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[28px] md:text-[34px]">¿De qué tamaño?</h2>
-        <output className="font-display text-right text-[28px] leading-[1.1] uppercase md:text-[34px]">
-          {formatSize(cm)}
-        </output>
+        <h2 className="heading">¿De qué tamaño?</h2>
+        <output className="heading text-right">{formatSize(cm)}</output>
       </div>
       <div
         aria-hidden="true"
@@ -76,15 +74,12 @@ export function SizeField({ quote, onChange }: FieldProps) {
 export function DetailField({ quote, onChange }: FieldProps) {
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="font-display mb-3 text-[28px] leading-[1.1] uppercase md:text-[34px]">
-        ¿Cuánto detalle?
-      </legend>
+      <legend className="heading mb-3">¿Cuánto detalle?</legend>
       <div className="grid grid-cols-3 gap-2.5">
         {DETAILS.map((detail) => (
           <Choice
             key={detail}
             name="detail"
-            value={detail}
             checked={quote.detail === detail}
             onChange={() => onChange({ ...quote, detail })}
           >
@@ -100,15 +95,12 @@ export function DetailField({ quote, onChange }: FieldProps) {
 export function ColorField({ quote, onChange }: FieldProps) {
   return (
     <fieldset>
-      <legend className="font-display mb-3 text-[28px] leading-[1.1] uppercase md:text-[34px]">
-        ¿Con color?
-      </legend>
+      <legend className="heading mb-3">¿Con color?</legend>
       <div className="grid grid-cols-2 gap-2.5">
         {[false, true].map((color) => (
           <Choice
             key={String(color)}
             name="color"
-            value={String(color)}
             checked={quote.color === color}
             onChange={() => onChange({ ...quote, color })}
             className="min-h-14"
@@ -119,20 +111,4 @@ export function ColorField({ quote, onChange }: FieldProps) {
       </div>
     </fieldset>
   );
-}
-
-// Cambia con lo que se toca, no con el tamaño: al arrastrar, el precio sigue al dedo sin parpadear
-export const priceKey = ({ detail, color }: Quote) => `${detail}-${color}`;
-
-export function describePrice(quote: Quote, pricing: Pricing, coverUp = false) {
-  if (coverUp) {
-    return { price: formatRange(null), note: "Un cover-up se cotiza viendo tu tatuaje actual." };
-  }
-  if (quote.cm > MAX_CM) {
-    return { price: formatRange(null), note: "Un tatuaje tan grande se cotiza viendo tu idea." };
-  }
-  return {
-    price: formatRange(estimatePrice(quote, pricing)),
-    note: "El tatuador te confirma el precio final por WhatsApp.",
-  };
 }

@@ -1,7 +1,5 @@
 import type { Status } from "@/features/requests/status";
-import { addDays, toDay } from "@/lib/lima";
-
-const DAY_MS = 86_400_000;
+import { addDays, DAY_MS, toDay } from "@/lib/lima";
 
 type Row = { status: Status; statusAt: Date; expiresAt: Date | null; startsAt: Date | null };
 

@@ -1,20 +1,18 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 
 import { photoSchema } from "@/features/photos/photo.schema";
 import { DETAILS, MAX_CM, MIN_CM, ZONES } from "@/features/requests/price";
+import { whole } from "@/lib/schema";
 
 export const workSchema = z.object({
   photo: photoSchema,
-  zone: z.enum(ZONES, "Elige la zona."),
-  detail: z.enum(DETAILS, "Elige el detalle."),
-  cm: z.coerce
-    .number("Escribe los cm.")
-    .int()
-    .min(MIN_CM, `Entre ${MIN_CM} y ${MAX_CM} cm.`)
-    .max(MAX_CM, `Entre ${MIN_CM} y ${MAX_CM} cm.`),
-  price: z.coerce
-    .number("Escribe cuánto cobraste.")
-    .int()
-    .min(1, "Escribe cuánto cobraste.")
-    .max(20_000),
+  zone: z.enum(ZONES),
+  detail: z.enum(DETAILS),
+  cm: whole(MIN_CM, MAX_CM),
+  price: whole(1, 20_000),
 });
+
+export type WorkInput = z.output<typeof workSchema>;
+
+// Lo que hay en el formulario antes de elegir la foto
+export type WorkDraft = Omit<WorkInput, "photo"> & { photo: File | undefined };

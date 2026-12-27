@@ -1,23 +1,24 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { SiteHeader } from "@/components/site-header";
 import { DEFAULT_QUOTE } from "@/features/requests/price";
 import { RequestForm } from "@/features/requests/request-form";
 import { quoteSearchSchema } from "@/features/requests/request.schema";
-import { getPublicSettings } from "@/features/settings/settings.functions";
-import { getSketchesLeft } from "@/features/sketches/sketch.functions";
-import { getWork } from "@/features/works/work.functions";
+import { publicSettingsQuery } from "@/features/settings/settings.functions";
+import { sketchesLeftQuery } from "@/features/sketches/sketch.functions";
+import { workQuery } from "@/features/works/work.functions";
 
 export const Route = createFileRoute("/cotizar")({
   validateSearch: quoteSearchSchema,
   loaderDeps: ({ search: { trabajo } }) => ({ trabajo }),
-  loader: async ({ deps: { trabajo } }) => {
-    const [settings, sketchesLeft, work] = await Promise.all([
-      getPublicSettings(),
-      getSketchesLeft(),
-      trabajo ? getWork({ data: trabajo }) : null,
+  loader: async ({ context: { queryClient }, deps: { trabajo } }) => {
+    const [work] = await Promise.all([
+      trabajo ? queryClient.ensureQueryData(workQuery(trabajo)) : null,
+      queryClient.ensureQueryData(publicSettingsQuery),
+      queryClient.ensureQueryData(sketchesLeftQuery),
     ]);
-    return { pricing: settings.pricing, sketchesLeft, work };
+    return { work };
   },
   head: () => ({
     meta: [{ title: "Cotiza tu tatuaje, Inkyra" }, { name: "robots", content: "noindex" }],
@@ -26,7 +27,9 @@ export const Route = createFileRoute("/cotizar")({
 });
 
 function QuotePage() {
-  const { pricing, sketchesLeft, work } = Route.useLoaderData();
+  const { work } = Route.useLoaderData();
+  const { data: settings } = useSuspenseQuery(publicSettingsQuery);
+  const { data: sketchesLeft } = useSuspenseQuery(sketchesLeftQuery);
   const {
     cm = DEFAULT_QUOTE.cm,
     detail = DEFAULT_QUOTE.detail,
@@ -45,7 +48,7 @@ function QuotePage() {
         </h1>
         <RequestForm
           initialQuote={{ cm, detail, color }}
-          pricing={pricing}
+          pricing={settings.pricing}
           sketchesLeft={sketchesLeft}
           work={work}
         />

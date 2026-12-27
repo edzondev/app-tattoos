@@ -1,4 +1,4 @@
-import { env, exports } from "cloudflare:workers";
+import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,18 +9,19 @@ import { deleteOldPhotos } from "@/features/daily/daily.server";
 import { signToken } from "@/features/requests/link.server";
 import { submitRequest } from "@/features/requests/request.functions";
 import { findRequest } from "@/features/requests/request.server";
+import { toFormData } from "@/lib/form-data";
+import { DAY_MS } from "@/lib/lima";
+import { open, post, readToken } from "@/test/post";
 
+import { describeSketch } from "./sketch.ai.server";
 import { drawSketch } from "./sketch.functions";
-import { countSketchesLeft, describeSketch } from "./sketch.server";
+import { countSketchesLeft } from "./sketch.server";
 
-const ORIGIN = "http://localhost:5173";
-const headers = { host: "localhost:5173", origin: ORIGIN };
 // PNG real de 1 × 1
 const PNG = Uint8Array.fromBase64(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
 );
 const IMAGE_URL = "https://imagenes.example/boceto.webp";
-const DAY_MS = 86_400_000;
 const NOW = new Date("2027-03-15T15:00:00Z");
 const ago = (days: number) => new Date(NOW.getTime() - days * DAY_MS);
 
@@ -29,46 +30,29 @@ let human = true;
 
 const DATA = {
   idea: "Una rosa con espinas",
-  cm: "12",
-  detail: "shade",
-  color: "true",
-  "cf-turnstile-response": "comprobante",
-};
+  quote: { cm: 12, detail: "shade", color: true },
+  turnstile: "comprobante",
+} as const;
 
-// Los envía como el navegador, desde fuera
-const post = (url: string, data: Record<string, string>) => {
-  const body = new FormData();
-  for (const [name, value] of Object.entries(data)) {
-    body.set(name, value);
-  }
-  return exports.default.fetch(ORIGIN + url, {
-    method: "POST",
-    headers: { ...headers, "x-tsr-serverFn": "true" },
-    body,
-  });
-};
-
-// Start responde 200 también en los errores: lo que cuenta es si entregó una llave
-const readToken = async (response: Response) =>
-  /\d+-[\w-]{43}/.exec(await response.text())?.[0] ?? "";
-
-const draw = async (changes: Record<string, string> = {}) =>
+const draw = async (changes: object = {}) =>
   readToken(await post(drawSketch.url, { ...DATA, ...changes }));
 
-const submit = async (changes: Record<string, string> = {}) =>
+const submit = async (changes: object = {}) =>
   readToken(
-    await post(submitRequest.url, {
-      ...DATA,
-      coverUp: "false",
-      zone: "forearm",
-      name: "Rosa Prueba",
-      whatsapp: "987654321",
-      consent: "true",
-      ...changes,
-    }),
+    await post(
+      submitRequest.url,
+      toFormData({
+        ...DATA,
+        coverUp: false,
+        zone: "forearm",
+        sketch: "",
+        name: "Rosa Prueba",
+        whatsapp: "987654321",
+        consent: true,
+        ...changes,
+      }),
+    ),
   );
-
-const open = (path: string) => exports.default.fetch(ORIGIN + path, { headers });
 
 const fill = (count: number, createdAt = NOW) =>
   db.insert(sketch).values(Array.from({ length: count }, () => ({ createdAt })));
@@ -140,7 +124,7 @@ describe("boceto con IA", () => {
     await draw({ name: "Rosa Prueba", whatsapp: "987654321", photo: "foto" });
     const [model, input] = run.mock.calls[0] ?? [];
     expect(model).toBe("openai/gpt-image-2.6-sunburst");
-    expect(input).toMatchObject({ quality: "max", size: "1024x1024" });
+    expect(input).toMatchObject({ quality: "high", size: "1024x1024" });
     expect(JSON.stringify(input)).toContain(DATA.idea);
     expect(JSON.stringify(input)).not.toMatch(/Rosa Prueba|987654321|foto|comprobante/);
   });
@@ -185,10 +169,12 @@ describe("boceto con IA", () => {
     expect(await submit()).not.toBe("");
   });
 
-  it("pide el estilo que eligió el cliente", () => {
-    const text = describeSketch({ idea: "Un colibrí", cm: 12, detail: "shade", color: true });
-    expect(text).toContain("smooth shading, in color");
-    expect(text).toContain("Un colibrí");
+  it("la idea manda y lo elegido solo completa lo que ella no dice", () => {
+    const text = describeSketch({ ...DATA, idea: "El ángel caído, realista" });
+    expect(text).toContain("El ángel caído, realista");
+    expect(text).toContain("smooth, layered shading");
+    expect(text).toContain("Ink: full color");
+    expect(text).toContain("about 12 cm");
   });
 
   it("borra los de solicitudes cerradas hace 90 días y los que nadie envió en 32", async () => {

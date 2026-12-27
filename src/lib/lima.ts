@@ -2,7 +2,7 @@
 // para que servidor y celular escriban exactamente lo mismo.
 // Un día se representa como "2027-01-09" y una hora como "15:00"
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 const OFFSET_MS = 5 * 3_600_000;
 
 export const WEEKDAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];

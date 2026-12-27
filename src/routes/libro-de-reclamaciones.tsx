@@ -1,3 +1,4 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -9,11 +10,11 @@ import { ComplaintForm } from "@/features/complaints/complaint-form";
 import { ComplaintSheet, LegalNotes } from "@/features/complaints/complaint-sheet";
 import type { Complaint } from "@/features/complaints/complaint.server";
 import { describeProvider } from "@/features/complaints/labels";
-import { getProvider } from "@/features/settings/settings.functions";
+import { providerQuery } from "@/features/settings/settings.functions";
 import { formatDay } from "@/lib/lima";
 
 export const Route = createFileRoute("/libro-de-reclamaciones")({
-  loader: () => getProvider(),
+  loader: ({ context }) => context.queryClient.ensureQueryData(providerQuery),
   head: () => ({
     meta: [{ title: "Libro de Reclamaciones, Inkyra" }, { name: "robots", content: "noindex" }],
   }),
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/libro-de-reclamaciones")({
 });
 
 function ComplaintBook() {
-  const provider = Route.useLoaderData();
+  const { data: provider } = useSuspenseQuery(providerQuery);
   const [sent, setSent] = useState<Complaint>();
 
   return (

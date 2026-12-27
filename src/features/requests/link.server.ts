@@ -2,14 +2,17 @@ import { env } from "cloudflare:workers";
 
 const encoder = new TextEncoder();
 
-const importKey = () =>
-  crypto.subtle.importKey(
+let cachedKey: CryptoKey | undefined;
+
+// La clave no cambia: se importa una vez, no por cada enlace de una lista
+const importKey = async () =>
+  (cachedKey ??= await crypto.subtle.importKey(
     "raw",
     encoder.encode(env.LINK_SECRET),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"],
-  );
+  ));
 
 // El enlace es el id firmado: quien no tiene la firma no puede adivinar el de otra persona,
 // y se puede volver a armar cuando haga falta sin guardarlo en la base
