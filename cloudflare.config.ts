@@ -8,6 +8,8 @@ export default defineConfig({
     entrypoint,
     compatibilityDate: "2026-12-24",
     domains: ["inkyra.app", "www.inkyra.app"],
+    // La base vive en Newark. Lejos de ella, cada consulta tardaba 144 ms
+    placement: { region: "aws:us-east-1" },
     triggers: [triggers.scheduled({ schedule: "0 13 * * *" })],
     observability: { enabled: true, traces: { enabled: true } },
     env: {

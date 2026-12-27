@@ -10,7 +10,7 @@ import { signToken } from "@/features/requests/link.server";
 import { askNewDates, claimDeposit, findRequest } from "@/features/requests/request.server";
 import { DEFAULT_SETTINGS } from "@/features/settings/settings.schema";
 import { writeSettings } from "@/features/settings/settings.server";
-import { addDays, DAY_MS, toDate, toDay } from "@/lib/lima";
+import { addDays, DAY_MS, mondayOf, toDate, toDay } from "@/lib/lima";
 
 import worker from "../../server";
 import { moveBooking, readCase, readInbox, runCaseAction, sendQuote } from "./case.server";
@@ -212,7 +212,8 @@ describe("agenda", () => {
     await claimDeposit(token, first);
     await closeDay(day);
 
-    const readDay = async () => (await readWeek(day)).days.find(({ date }) => date === day);
+    const readDay = async () =>
+      (await readWeek(mondayOf(day))).days.find(({ date }) => date === day);
     expect(await readDay()).toMatchObject({ blocked: true, slots: [{ client: { id } }] });
     expect((await freeDates(id)).map(toDay)).not.toContain(day);
 

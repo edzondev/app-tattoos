@@ -8,12 +8,8 @@ import { addDays, toDate, toDay, weekdayOf } from "@/lib/lima";
 const dayRange = (from: string, to: string) =>
   and(gte(booking.startsAt, toDate(from, "00:00")), lt(booking.startsAt, toDate(to, "00:00")));
 
-// La semana de lunes a domingo que contiene el día pedido
-export async function readWeek(day: string | undefined) {
-  const today = toDay(new Date());
-  const selected = day ?? today;
-  const monday = addDays(selected, -((weekdayOf(selected) + 6) % 7));
-
+// Los siete días que empiezan ese lunes
+export async function readWeek(monday: string) {
   const [{ weekdays, hours }, rows] = await Promise.all([
     readSettings(),
     db
@@ -56,7 +52,7 @@ export async function readWeek(day: string | undefined) {
       ].toSorted((a, b) => a.startsAt.getTime() - b.startsAt.getTime()),
     };
   });
-  return { today, selected, days };
+  return { today: toDay(new Date()), days };
 }
 
 export type AgendaDay = Awaited<ReturnType<typeof readWeek>>["days"][number];

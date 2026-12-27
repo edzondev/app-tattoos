@@ -13,6 +13,8 @@ export const getVapidPublicKey = adminFn().handler(() => env.VAPID_PUBLIC_KEY);
 export const vapidKeyQuery = queryOptions({
   queryKey: ["vapid-key"],
   queryFn: () => getVapidPublicKey(),
+  // Es fija: basta con pedirla una vez
+  staleTime: Infinity,
 });
 
 export const savePushSubscription = adminFn({ method: "POST" })

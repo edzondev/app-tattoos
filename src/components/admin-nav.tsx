@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-const TABS = [
+export const ADMIN_TABS = [
   {
     to: "/admin",
     label: "Hoy",
@@ -31,7 +31,7 @@ export function AdminNav() {
       aria-label="Panel"
       className="bg-ink border-edge max-lg:grid max-lg:grid-cols-4 max-lg:gap-1 max-lg:border-t-2 max-lg:p-2 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))] lg:flex lg:flex-col lg:gap-2"
     >
-      {TABS.map(({ to, label, path, ...tab }) => (
+      {ADMIN_TABS.map(({ to, label, path, ...tab }) => (
         <Link
           key={to}
           to={to}

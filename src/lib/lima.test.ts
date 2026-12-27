@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAgo, formatDateTime, formatShortDay, toDate, toDay } from "./lima";
+import { formatAgo, formatDateTime, formatShortDay, mondayOf, toDate, toDay } from "./lima";
 
 describe("fechas en hora de Lima", () => {
   it("una noche en Lima sigue siendo el mismo día aunque en UTC ya sea mañana", () => {
@@ -12,6 +12,14 @@ describe("fechas en hora de Lima", () => {
     expect(date.toISOString()).toBe("2027-01-09T20:00:00.000Z");
     expect(formatDateTime(date).replaceAll("\u00A0", " ")).toBe("sábado 9 de enero, 3:00 p. m.");
     expect(formatShortDay("2027-01-09")).toBe("sáb 9 ene");
+  });
+
+  it.each([
+    ["2027-01-04", "lunes"],
+    ["2027-01-09", "sábado"],
+    ["2027-01-10", "domingo"],
+  ])("%s (%s) es de la semana del lunes 4", (day) => {
+    expect(mondayOf(day)).toBe("2027-01-04");
   });
 
   it.each([

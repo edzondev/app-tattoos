@@ -34,6 +34,7 @@ El proyecto usa `cf` y `cloudflare.config.ts`. No usa Wrangler.
 - Toda función del panel nace de `adminFn`, que exige sesión y correo autorizado. Agrégala también a `src/features/auth/admin-access.test.ts`.
 - Los bocetos usan GPT Image 2.6 Sunburst con saldo prepago de Cloudflare AI Gateway. El tope en dólares vive en la política del gateway `inkyra`, y todo lo demás (modelo, calidad, cantidad) en `src/features/sketches/sketch.config.ts`. El prompt está en `sketch.ai.server.ts`.
 - Leer datos: `queryOptions` junto a su función de servidor, `ensureQueryData` en la ruta y `useSuspenseQuery` en la pantalla. Guardar: `useMutation`. Al guardar se refresca todo solo (`src/router.tsx`).
+- El panel precarga sus pestañas al abrir y no pregunta por la sesión en cada pantalla (`adminNameQuery`). No pongas llamadas al servidor en un `beforeLoad` sin caché: frenan cada toque.
 - Formularios: `useAppForm` y `Form` de `src/components/form`, con un esquema de `zod/mini` que también valida el servidor. Sin valores por defecto dentro del esquema.
 - Todo aviso al tatuador sale por `notify`, que manda notificación y correo. El correo solo llega a direcciones verificadas en Cloudflare (Email Service, Destination addresses).
 - D1 no admite `db.transaction()`. Usa `db.batch()`.

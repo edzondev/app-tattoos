@@ -42,6 +42,9 @@ export function addWorkdays(day: string, amount: number) {
 
 export const weekdayOf = (day: string) => new Date(day).getUTCDay();
 
+// El lunes de la semana que contiene ese día
+export const mondayOf = (day: string) => addDays(day, -((weekdayOf(day) + 6) % 7));
+
 export function dayParts(day: string) {
   const date = new Date(day);
   const weekday = WEEKDAYS[date.getUTCDay()] ?? "";

@@ -7,11 +7,11 @@ import { daySchema, noteSchema } from "./agenda.schema";
 import { addNote, closeDay, openDay, readWeek, removeNote } from "./agenda.server";
 
 export const getWeek = adminFn()
-  .validator(z.optional(daySchema))
-  .handler(({ data: day }) => readWeek(day));
+  .validator(daySchema)
+  .handler(({ data: monday }) => readWeek(monday));
 
-export const weekQuery = (day: string | undefined) =>
-  queryOptions({ queryKey: ["week", day ?? ""], queryFn: () => getWeek({ data: day }) });
+export const weekQuery = (monday: string) =>
+  queryOptions({ queryKey: ["week", monday], queryFn: () => getWeek({ data: monday }) });
 
 export const saveNote = adminFn({ method: "POST" })
   .validator(noteSchema)

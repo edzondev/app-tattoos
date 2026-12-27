@@ -7,12 +7,13 @@ import { Alert } from "@/components/ui/alert";
 import { BrushButton } from "@/components/ui/brush";
 import { Logo } from "@/components/ui/logo";
 import { authClient } from "@/features/auth/auth-client";
-import { getAdminName } from "@/features/auth/auth.functions";
+import { adminNameQuery } from "@/features/auth/auth.functions";
 
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({ error: z.optional(z.string()) }),
-  beforeLoad: async () => {
-    if (await getAdminName()) {
+  beforeLoad: async ({ context: { queryClient } }) => {
+    // Aquí siempre se pregunta de nuevo: la sesión pudo empezar en otra pestaña
+    if (await queryClient.fetchQuery({ ...adminNameQuery, staleTime: 0 })) {
       throw redirect({ to: "/admin" });
     }
   },

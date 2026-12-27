@@ -1,3 +1,4 @@
+import { queryOptions } from "@tanstack/react-query";
 import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders, setResponseStatus } from "@tanstack/react-start/server";
 
@@ -19,4 +20,12 @@ export const adminFn = createServerFn().middleware([requireAdmin]);
 export const getAdminName = createServerFn().handler(async () => {
   const admin = await getAdmin(getRequestHeaders());
   return admin?.name ?? null;
+});
+
+// Vive mientras el panel esté abierto: preguntar en cada pantalla frena la navegación
+export const adminNameQuery = queryOptions({
+  queryKey: ["admin-name"],
+  queryFn: () => getAdminName(),
+  staleTime: 60_000,
+  gcTime: Infinity,
 });
