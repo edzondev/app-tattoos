@@ -6,6 +6,8 @@ import { Logo } from "@/components/ui/logo";
 import { adminNameQuery } from "@/features/auth/auth.functions";
 
 export const Route = createFileRoute("/admin")({
+  ssr: false,
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   beforeLoad: async ({ context: { queryClient } }) => {
     // Si ya se sabe quién es, entra de inmediato y lo confirma por detrás.
     // Los datos no dependen de esto: `adminFn` revisa la sesión en cada llamada

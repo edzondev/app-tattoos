@@ -11,7 +11,15 @@ export default defineConfig({
     // La base vive en Newark. Lejos de ella, cada consulta tardaba 144 ms
     placement: { region: "aws:us-east-1" },
     triggers: [triggers.scheduled({ schedule: "0 13 * * *" })],
-    observability: { enabled: true, traces: { enabled: true } },
+    // JS/CSS/imágenes/fuentes y el HTML estático del panel no invocan el Worker
+    assets: { htmlHandling: "drop-trailing-slash", runWorkerFirst: false },
+    // HIT de HTML público: Cloudflare responde sin ejecutar el Worker
+    cache: { enabled: true },
+    observability: {
+      enabled: true,
+      headSamplingRate: 0.1,
+      traces: { enabled: true, headSamplingRate: 0.1 },
+    },
     env: {
       DB: bindings.d1({ id: "8f5330cd-30c7-4860-943b-952c38c07ef3" }),
       PRIVATE_BUCKET: bindings.r2({ name: "inkyra-private" }),
