@@ -10,6 +10,8 @@ import { authClient } from "@/features/auth/auth-client";
 import { adminNameQuery } from "@/features/auth/auth.functions";
 
 export const Route = createFileRoute("/login")({
+  ssr: false,
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   validateSearch: z.object({ error: z.optional(z.string()) }),
   beforeLoad: async ({ context: { queryClient } }) => {
     // Aquí siempre se pregunta de nuevo: la sesión pudo empezar en otra pestaña

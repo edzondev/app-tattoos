@@ -19,6 +19,9 @@ export default defineConfig({
           TURNSTILE_SECRET_KEY: "test",
           GOOGLE_CLIENT_ID: "test",
           GOOGLE_CLIENT_SECRET: "test",
+          VAPID_PUBLIC_KEY:
+            "BGuBzJBXONWgPZu5RN911zCpcj2UHywYEvtLeSck7MEyfORvYMfh6LEC4MW0-TmtAmNKdqa3kMIetX1v288QHOk",
+          VAPID_PRIVATE_KEY: "DBUL7BQETXmMrgAj7kU7SttH-anXIycCfmF0r89IkxE",
         },
       },
     })),

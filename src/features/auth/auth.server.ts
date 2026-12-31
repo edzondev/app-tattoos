@@ -8,7 +8,9 @@ import * as schema from "@/db/schema";
 
 const DAY = 60 * 60 * 24;
 
-const adminEmails = new Set(env.ADMIN_EMAILS.split(",").map((email) => email.trim().toLowerCase()));
+const adminEmails = new Set(
+  (env.ADMIN_EMAILS ?? "").split(",").map((email) => email.trim().toLowerCase()),
+);
 
 const isAdmin = (user: { email: string; emailVerified: boolean }) =>
   user.emailVerified && adminEmails.has(user.email.toLowerCase());

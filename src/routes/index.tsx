@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -14,7 +14,7 @@ import { formatSoles } from "@/features/requests/labels";
 import { DEFAULT_QUOTE } from "@/features/requests/price";
 import { ColorField, StyleField, SizeField } from "@/features/requests/quote-fields";
 import { describePrice, Price } from "@/features/requests/quote-price";
-import { getMyLink } from "@/features/requests/request.functions";
+import { myLinkQuery } from "@/features/requests/request.functions";
 import { describeBusiness } from "@/features/settings/business";
 import { publicSettingsQuery } from "@/features/settings/settings.functions";
 import { WorkGallery } from "@/features/works/work-gallery";
@@ -27,13 +27,11 @@ const DESCRIPTION =
 
 export const Route = createFileRoute("/")({
   loader: async ({ context: { queryClient } }) => {
-    const [settings, myLink] = await Promise.all([
+    const [settings] = await Promise.all([
       queryClient.ensureQueryData(publicSettingsQuery),
-      // Sin caché: cambia al abrir o terminar una solicitud
-      getMyLink(),
       queryClient.ensureQueryData(worksQuery),
     ]);
-    return { settings, myLink };
+    return { settings };
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -106,7 +104,8 @@ function Home() {
   const [quote, setQuote] = useState(DEFAULT_QUOTE);
   const { data: settings } = useSuspenseQuery(publicSettingsQuery);
   const { data: works } = useSuspenseQuery(worksQuery);
-  const { myLink } = Route.useLoaderData();
+  // Cookie httpOnly: el HTML público no puede llevar este dato o se mezclarían visitas
+  const { data: myLink } = useQuery(myLinkQuery);
   const hasWorks = works.length > 0;
   const price = describePrice(quote, settings.pricing);
 

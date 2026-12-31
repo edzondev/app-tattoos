@@ -90,11 +90,12 @@ describe("funciones del panel", () => {
 
 describe("página del panel", () => {
   it.each(["", "/agenda", "/trabajos", "/ajustes", "/historial", "/reclamos", "/solicitudes/1"])(
-    "/admin%s manda al login sin sesión",
+    "/admin%s entrega el cascarón sin datos y sin caché",
     async (path) => {
       const response = await request(`/admin${path}`);
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toBe("/login");
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toMatch(/no-store/);
+      expect(await response.text()).not.toContain("por atender");
     },
   );
 

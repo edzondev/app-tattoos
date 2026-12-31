@@ -6,7 +6,7 @@ import { request } from "@/db/schema";
 import { toFormData } from "@/lib/form-data";
 import { open, post, readToken } from "@/test/post";
 
-import { submitRequest } from "./request.functions";
+import { getMyLink, submitRequest } from "./request.functions";
 
 // PNG real de 1 × 1
 const PNG = Uint8Array.fromBase64(
@@ -126,10 +126,20 @@ describe("enlace privado", () => {
     const cookie = (await openLink(token)).headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(/HttpOnly/i);
     const [pair = ""] = cookie.split(";");
-    expect(await home(pair)).toContain(`/s/${token}`);
+    // El HTML de la portada es el mismo para todos: el enlace se pide después, en el navegador
+    expect(await home(pair)).not.toContain(`/s/${token}`);
     expect(await home("")).not.toContain("Mi solicitud");
+    const mine = await open(getMyLink.url, { cookie: pair, "x-tsr-serverFn": "true" });
+    expect(await mine.text()).toContain(token);
+    const anonymous = await open(getMyLink.url, { "x-tsr-serverFn": "true" });
+    expect(await anonymous.text()).not.toContain(token);
     // Una firma inventada no llega a la página
     expect(await home(`solicitud=1-${"A".repeat(43)}`)).not.toContain("Mi solicitud");
+    const forged = await open(getMyLink.url, {
+      cookie: `solicitud=1-${"A".repeat(43)}`,
+      "x-tsr-serverFn": "true",
+    });
+    expect(await forged.text()).not.toContain(token);
 
     await db.update(request).set({ status: "done" });
     // Abrirla ya terminada solo hace olvidar esa misma

@@ -52,6 +52,12 @@ export const requestQuery = (token: string) =>
 // Pública. El enlace de la última solicitud que abrió este navegador
 export const getMyLink = createServerFn().handler(readMyLink);
 
+export const myLinkQuery = queryOptions({
+  queryKey: ["my-link"],
+  queryFn: () => getMyLink(),
+  staleTime: 0,
+});
+
 // Pública. "Ya yapeé": aparta la fecha y avisa al tatuador. Devuelve `false` si se la ganaron
 export const claimRequest = createServerFn({ method: "POST" })
   .validator(z.object({ token: z.string(), date: z.date() }))
