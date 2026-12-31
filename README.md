@@ -1,51 +1,73 @@
-# Inkyra
+<p align="center">
+  <img src="public/favicon.svg" width="104" alt="Inkyra" />
+</p>
 
-Web de citas para un tatuador de San Juan de Lurigancho, Lima. Un solo Worker de Cloudflare con TanStack Start, D1, R2, Images y Workers AI.
+<h1 align="center">Inkyra</h1>
 
-## Empezar
+<p align="center">
+  <strong>Turn a tattoo idea into a booked appointment.</strong><br>
+  One artist, one calendar and a private link for each request.
+</p>
 
-```bash
-pnpm install
-cp .env.example .env.local   # completa los valores
+<p align="center">
+  <a href="https://inkyra.app/cotizar">Get a quote</a> ·
+  <a href="#local-development">Local development</a> ·
+  <a href="README.es.md">Leer en español</a>
+</p>
+
+<p align="center">
+  <img src="demo.png" width="1000" alt="Linework, shading, solid fill and realism" /><br>
+  <sub>One rose, four styles from the quote form. Linework, shading, solid fill and realism.</sub>
+</p>
+
+“A black rose on my forearm, about 12 cm.” That is enough to start. Pick a style, attach a reference and see a price range when the artist’s settings allow one. The artist reviews the request, sets the final price and offers appointment times.
+
+## From the first sketch to the chair
+
+1. **Share the idea.** Choose placement, size, style and color. Pick _No sé_ if you want the artist to suggest a style. Cover-ups and pieces over 25 cm need a personal estimate.
+2. **Add a sketch if it helps.** You can generate a draft with AI or send the request without one. The artist prepares the final design.
+3. **Return to your link.** Check the quote, choose an available time and follow the Yape deposit instructions. The artist confirms receipt to book the appointment.
+
+The artist manages requests, availability, prices and published work from one dashboard. A calendar keeps confirmed appointments separate from requests still waiting for a deposit.
+
+## Local development
+
+Use Node.js 22.19 or later, pnpm 10.28.0 and a Cloudflare development account. The app runs on one Worker with TanStack Start, D1, R2 and Images. The [Cloudflare configuration](cloudflare.config.ts) defines the bindings.
+
+```sh
+git clone https://github.com/edzondev/inkyra.git
+cd inkyra
+pnpm install --frozen-lockfile
+cp .env.example .env.local
+```
+
+Fill in the local settings. Run `pnpm vapid:generate` if you need push notification keys. AI sketches use a prepaid Cloudflare AI Gateway balance. You can test the basic request flow without generating a sketch.
+
+```sh
 pnpm db:migrate:local
 pnpm dev
 ```
 
-## Comandos
+| Command            | Purpose                                                  |
+| ------------------ | -------------------------------------------------------- |
+| `pnpm check`       | Lint, formatting, types and tests                        |
+| `pnpm build`       | Build the Worker using the Cloudflare CLI (`cf`)         |
+| `pnpm db:generate` | Generate a migration from [the schema](src/db/schema.ts) |
 
-| Comando                  | Qué hace                                    |
-| ------------------------ | ------------------------------------------- |
-| `pnpm check`             | Lint, formato, tipos y pruebas              |
-| `pnpm build`             | Compila el Worker                           |
-| `pnpm deploy`            | Compila y despliega                         |
-| `pnpm db:generate`       | Crea una migración desde `src/db/schema.ts` |
-| `pnpm db:migrate:local`  | Aplica las migraciones en tu máquina        |
-| `pnpm db:migrate:remote` | Aplica las migraciones en la base **real**  |
-| `pnpm vapid:generate`    | Crea las claves de los avisos               |
+## Working on the studio
 
-El proyecto usa `cf` y `cloudflare.config.ts`. No usa Wrangler.
+- Keep status changes in [transitions](src/features/requests/transitions.server.ts). [Pricing](src/features/requests/price.ts) supplies defaults. The artist’s saved settings take precedence. A published tattoo requires a specific style.
+- Use `adminFn` for dashboard operations and extend the [access tests](src/features/auth/admin-access.test.ts). Tabs preload their data and reuse `adminNameQuery`. Avoid uncached server calls in `beforeLoad`.
+- Read with `queryOptions`, `ensureQueryData` and `useSuspenseQuery`. Write with `useMutation`. Use `useAppForm`, `Form` and shared `zod/mini` validation without schema defaults. Use `db.batch()` for D1.
+- Send artist alerts through `notify`. Email recipients need verification in Cloudflare Email Service. [Sketch settings](src/features/sketches/sketch.config.ts) control model, quality and limits. The gateway policy controls spending.
+- The [daily job](src/features/daily/daily.server.ts) runs at 08:00 Lima time. It sends a summary, deletes photos 90 days after closure and removes remaining closed records after two years. Update the [privacy notice](src/routes/privacidad.tsx) if retention changes.
 
-## Ramas
+## Publishing
 
-`master` es lo que está en inkyra.app: cada push a `master` compila y despliega. Las demás ramas no publican.
+Every push to `master` triggers a production build and deployment. Other branches do not publish. If a release needs a migration, review and apply it before merging. **`pnpm db:migrate:remote` changes the live database.** `pnpm deploy` publishes a build manually.
 
-Si un cambio trae una migración, aplícala en la base real antes de pasarlo a `master`.
+The home page keeps `noindex` until the artist sets opening hours, Yape details and legal information. See [settings](src/features/settings/settings.functions.ts).
 
-## Reglas
+## Credits
 
-- El estado de una solicitud solo cambia en `src/features/requests/transitions.server.ts`.
-- Los precios, el horario y el Yape se guardan en Ajustes. En el código solo hay valores de partida.
-- Cada mañana a las 8 (Lima) corre `src/features/daily/daily.server.ts`: resumen del día, fotos borradas a los 90 días del cierre y el resto a los 2 años. Si cambias un plazo, cambia también `src/routes/privacidad.tsx`.
-- La portada lleva `noindex` hasta que Ajustes tenga horario, Yape y datos legales (`listed` en `settings.functions.ts`).
-- Toda función del panel nace de `adminFn`, que exige sesión y correo autorizado. Agrégala también a `src/features/auth/admin-access.test.ts`.
-- Los bocetos usan GPT Image 2.6 Sunburst con saldo prepago de Cloudflare AI Gateway. El tope en dólares vive en la política del gateway `inkyra`, y todo lo demás (modelo, calidad, cantidad) en `src/features/sketches/sketch.config.ts`. El prompt está en `sketch.ai.server.ts`.
-- Los estilos (línea, sombra, relleno, realismo) nacen en `price.ts` y se nombran en `labels.ts`. El cliente también puede elegir "No sé" (`unsure`); un trabajo publicado, no.
-- Leer datos: `queryOptions` junto a su función de servidor, `ensureQueryData` en la ruta y `useSuspenseQuery` en la pantalla. Guardar: `useMutation`. Al guardar se refresca todo solo (`src/router.tsx`).
-- El panel precarga sus pestañas al abrir y no pregunta por la sesión en cada pantalla (`adminNameQuery`). No pongas llamadas al servidor en un `beforeLoad` sin caché: frenan cada toque.
-- Formularios: `useAppForm` y `Form` de `src/components/form`, con un esquema de `zod/mini` que también valida el servidor. Sin valores por defecto dentro del esquema.
-- Todo aviso al tatuador sale por `notify`, que manda notificación y correo. El correo solo llega a direcciones verificadas en Cloudflare (Email Service, Destination addresses).
-- D1 no admite `db.transaction()`. Usa `db.batch()`.
-
-## Créditos
-
-Ilustraciones de [game-icons.net](https://game-icons.net), CC BY 3.0.
+Illustrations from [game-icons.net](https://game-icons.net), CC BY 3.0.
